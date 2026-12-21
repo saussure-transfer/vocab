@@ -23,12 +23,17 @@
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--r:8px;--s:1;--bg:#000;--panel:#101113;--panel2:#18191c;--panel3:#232428;--line:#26282d;--ink:#ececed;--mute:#8e9198;--dim:#5e6168;--paper:#f1f0ec;--pink:#141416;
-  --onink:#000;--inkhi:#fff;--field:#000;--errline:#5b2622;--errink:#ffb3ab;--cardline:transparent;--bar:var(--panel);--barhov:var(--panel2);--plbg:#2c2d32;--plhov:#36373c;--bp:3px;--bb:36px;--bw:36px;--bi:3px;
+  --onink:#000;--inkhi:#fff;--field:#000;--errline:#5b2622;--errink:#ffb3ab;--cardline:transparent;--bar:var(--panel);--barhov:var(--panel2);--plbg:#2c2d32;--plhov:#36373c;--swring:#ffffff24;--bp:3px;--bb:36px;--bw:36px;--bi:3px;
   --sans:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Segoe UI",sans-serif}
 /* light mode: the device setting unless one is chosen in settings */
 /* light palette follows the reference: cool gray canvas, pale gray panels, a white card, near-black text */
 :root[data-theme=light]{color-scheme:light;--bg:#d2d4d6;--panel:#f1f3f4;--panel2:#e7e9eb;--panel3:#dfe1e3;--line:#d5d7d9;--ink:#16181a;--mute:#4f5254;--dim:#76787b;--paper:#fff;
-  --onink:#fff;--inkhi:#000;--field:#fff;--errline:#efc4be;--errink:#b42318;--cardline:transparent;--bar:var(--panel);--barhov:var(--panel2);--plbg:var(--panel3);--plhov:#d5d7d9}
+  --onink:#fff;--inkhi:#000;--field:#fff;--errline:#efc4be;--errink:#b42318;--cardline:transparent;--bar:var(--panel);--barhov:var(--panel2);--plbg:var(--panel3);--plhov:#d5d7d9;--swring:#0000001f}
+/* card color, chosen in settings. 기본 keeps the theme's paper; a light color keeps dark text,
+   a deep color turns text and the speaker button white. The ring keeps a yellow status dot visible on a yellow card */
+:root{--cbg:var(--paper);--cink:var(--pink);--csub:#5a5c61;--cfaint:#7a7c81;--cline:#00000017;--cspk:#141416;--cspkink:#fff;--cring:#00000024;--cscheme:light}
+:root[data-ctone=light]{--cink:#141416;--csub:#1414169e;--cfaint:#14141685;--cline:#1414161a}
+:root[data-ctone=dark]{--cink:#fff;--csub:#ffffffbd;--cfaint:#ffffff99;--cline:#ffffff2e;--cspk:#fff;--cspkink:var(--cbg);--cring:#ffffff66;--cscheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:calc(13px*var(--s))/1.5 var(--sans);-webkit-font-smoothing:antialiased}
@@ -137,30 +142,31 @@ h1{margin:0;font-size:calc(13px*var(--s));font-weight:600;letter-spacing:.02em}
 .deck>.card{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
 
 /* the card is the one bright thing on the canvas */
-.card{position:relative;aspect-ratio:3/4;display:flex;flex-direction:column;padding:calc(16px*var(--s)) calc(18px*var(--s)) calc(20px*var(--s));border-radius:var(--r);background:var(--paper);color:var(--pink);box-shadow:0 0 0 1px var(--cardline);overflow-y:auto;cursor:pointer;scrollbar-width:thin;-webkit-tap-highlight-color:transparent}
+.card{position:relative;aspect-ratio:3/4;display:flex;flex-direction:column;padding:calc(16px*var(--s)) calc(18px*var(--s)) calc(20px*var(--s));border-radius:var(--r);background:var(--cbg);color:var(--cink);color-scheme:var(--cscheme);box-shadow:0 0 0 1px var(--cardline);overflow-y:auto;cursor:pointer;scrollbar-width:thin;-webkit-tap-highlight-color:transparent}
 /* phones: the card takes what is left after the panels, the timeline, the move bar and the 6px gaps */
 @media (max-width:899px){.card{aspect-ratio:auto;height:max(140px,calc(100vh - 236px));height:max(140px,calc(100dvh - 236px))}}
 /* phones without status tabs (one status only): the 52px of that panel and its gap go to the card */
 @media (max-width:899px){.shell:has(.lp:not(.open)>#chips[hidden]) .card{height:max(140px,calc(100dvh - 184px))}}
 @media (min-width:900px){.card{aspect-ratio:auto;height:var(--ch)}}
-.ctop{display:flex;align-items:center;gap:calc(12px*var(--s));font-size:calc(12px*var(--s));color:#5a5c61}
+.ctop{display:flex;align-items:center;gap:calc(12px*var(--s));font-size:calc(12px*var(--s));color:var(--csub)}
 /* status: a colored dot only, like the word list; the name is in the tooltip and for screen readers.
    It is more than 16px on wide screens, where an 8px radius would square it off, so it stays a circle */
-.sdot{flex:none;width:calc(16px*var(--s));height:calc(16px*var(--s));border-radius:50%;background:var(--c)}
+.sdot{flex:none;width:calc(16px*var(--s));height:calc(16px*var(--s));border-radius:50%;background:var(--c);box-shadow:0 0 0 1px var(--cring)}
 .pos{font:calc(24px*var(--s))/1.2 var(--sans)}
 .cnt{display:none}
-.spk{flex:none;margin-left:auto;width:calc(40px*var(--s));height:calc(40px*var(--s));border:0;border-radius:var(--r);background:#141416;color:#fff;display:grid;place-items:center}
+.spk{flex:none;margin-left:auto;width:calc(40px*var(--s));height:calc(40px*var(--s));border:0;border-radius:var(--r);background:var(--cspk);color:var(--cspkink);display:grid;place-items:center}
+.card :focus-visible{outline-color:var(--cink)}
 .spk svg{width:calc(19px*var(--s));height:calc(19px*var(--s))}
 .word{margin:auto 0 calc(6px*var(--s));font:600 clamp(calc(34px*var(--s)),9vw,calc(54px*var(--s)))/1.06 var(--sans);letter-spacing:-.02em;overflow-wrap:anywhere}
-.hint{font-size:calc(12px*var(--s));color:#7a7c81}
+.hint{font-size:calc(12px*var(--s));color:var(--cfaint)}
 .back{display:none}
 .card.open .word{margin:calc(16px*var(--s)) 0 calc(8px*var(--s));font-size:clamp(calc(26px*var(--s)),6vw,calc(34px*var(--s)))}
 .card.open .hint{display:none}
 .card.open .back{display:block}
 .mean{margin:0 0 calc(12px*var(--s));font-size:calc(17px*var(--s));font-weight:500;line-height:1.55;white-space:pre-line}
 dl{margin:0}
-.rw{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:calc(10px*var(--s));padding:calc(8px*var(--s)) 0;border-top:1px solid #00000017;font-size:calc(14px*var(--s))}
-.rw dt{padding-top:2px;font-size:calc(12px*var(--s));color:#7a7c81}
+.rw{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:calc(10px*var(--s));padding:calc(8px*var(--s)) 0;border-top:1px solid var(--cline);font-size:calc(14px*var(--s))}
+.rw dt{padding-top:2px;font-size:calc(12px*var(--s));color:var(--cfaint)}
 .rw dd{margin:0;overflow-wrap:anywhere}
 .rw.ex dd{font-style:italic}
 
@@ -205,6 +211,12 @@ dl{margin:0}
 .lnkb{display:flex;align-items:center;gap:calc(5px*var(--s));height:calc(24px*var(--s));padding:0;border:0;border-radius:var(--r);background:none;font-size:calc(12px*var(--s));color:var(--mute)}
 .lnkb svg{flex:none;width:calc(14px*var(--s));height:calc(14px*var(--s))}
 .lnkb:hover{color:var(--ink)}
+/* card color swatches: 6 a row, the chosen one ringed */
+.swg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(8px*var(--s))}
+.swg button{aspect-ratio:1;padding:0;border:0;border-radius:var(--r);background:var(--sw);box-shadow:inset 0 0 0 1px var(--swring)}
+.swg button[aria-checked=true]{outline:2px solid var(--ink);outline-offset:2px}
+.swg button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.prop>.v.mute{color:var(--mute)}
 /* choices as underlined tabs: words on a hairline, the chosen one underlined */
 .seg{display:grid;grid-template-columns:1fr 1fr;box-shadow:inset 0 -1px 0 var(--line)}
 .seg button{position:relative;height:calc(32px*var(--s));border:0;border-radius:var(--r);background:none;color:var(--mute);font-size:calc(12px*var(--s))}
@@ -316,6 +328,7 @@ dl{margin:0}
   <div class="prop"><span class="lab">화면</span>
     <div class="seg three full" role="group" aria-label="화면 모드"><button id="thS" type="button" aria-pressed="true">기기 설정</button><button id="thL" type="button" aria-pressed="false">밝게</button><button id="thD" type="button" aria-pressed="false">어둡게</button></div>
   </div>
+  <div class="prop"><span id="cardL" class="lab">카드 색</span><span id="cardV" class="v mute"></span><div id="swg" class="swg full" role="radiogroup" aria-labelledby="cardL"></div></div>
   <div class="prop"><span class="lab">순서</span><button id="reshuf" class="lnkb" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3.2c1.5 0 2.9.8 3.7 2.1l3.2 5.8c.8 1.3 2.2 2.1 3.7 2.1H20"/><path d="M3 17h3.2c1.1 0 2.2-.4 3-1.2"/><path d="M14.8 8.2c.8-.8 1.9-1.2 3-1.2H20"/><path d="M17.5 4.5 20 7l-2.5 2.5"/><path d="M17.5 14.5 20 17l-2.5 2.5"/></svg>다시 섞기</button>
     <div class="seg full" role="group" aria-label="순서"><button id="oS" type="button" aria-pressed="true">시트 순서</button><button id="oR" type="button" aria-pressed="false">섞기</button></div>
   </div>
@@ -375,7 +388,7 @@ const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4
 const $ = id => document.getElementById(id);
 const LS = 'saussure-vocab-v1';
 
-const S = {mode:'card', engine:'device', stVoice:0, stSteps:5, rate:1, gap1:1.5, gap2:1, auto:true, readSyn:false, readEx:false, theme:'system', order:'sheet', seed:1, off:['졸업'], key:''};
+const S = {mode:'card', engine:'device', stVoice:0, stSteps:5, rate:1, gap1:1.5, gap2:1, auto:true, readSyn:false, readEx:false, theme:'system', card:'base', order:'sheet', seed:1, off:['졸업'], key:''};
 try { Object.assign(S, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
 
@@ -969,13 +982,46 @@ function applyTheme() {
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
   $('tc').content = light ? '#d2d4d6' : '#000000';
 }
+/* card colors: 기본 follows the theme; dark ones get white text */
+const CARDS = [
+  {id: 'base', name: '기본'}, {id: 'bone', name: '아이보리', bg: '#ebe4d4'}, {id: 'butter', name: '버터', bg: '#f1e19b'},
+  {id: 'peach', name: '피치', bg: '#f3c9b6'}, {id: 'lilac', name: '라일락', bg: '#d8cbef'}, {id: 'mist', name: '미스트', bg: '#c8d5e3'},
+  {id: 'sage', name: '세이지', bg: '#c6d1bb'}, {id: 'lime', name: '라임', bg: '#d9f04f'},
+  {id: 'klein', name: '클라인 블루', bg: '#2337d9', dark: true}, {id: 'rasp', name: '라즈베리', bg: '#c0176a', dark: true},
+  {id: 'oxblood', name: '버건디', bg: '#5b1822', dark: true}, {id: 'ink', name: '잉크', bg: '#18191c', dark: true}];
+const cardOf = () => CARDS.find(c => c.id === S.card) || CARDS[0];
+function applyCard() {
+  const c = cardOf(), r = document.documentElement;
+  if (c.bg) { r.style.setProperty('--cbg', c.bg); r.dataset.ctone = c.dark ? 'dark' : 'light'; }
+  else { r.style.removeProperty('--cbg'); delete r.dataset.ctone; }
+  $('cardV').textContent = c.name;
+  for (const b of $('swg').children) { const on = b.dataset.id === c.id; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; }
+}
+function setCard(id, focus) {
+  S.card = id; save(); applyCard();
+  if (focus) $('swg').querySelector('[data-id="' + id + '"]').focus();
+}
+for (const c of CARDS) {
+  const b = el('button'); b.type = 'button'; b.dataset.id = c.id; b.setAttribute('role', 'radio');
+  b.setAttribute('aria-label', c.name); b.title = c.name; b.style.setProperty('--sw', c.bg || 'var(--paper)');
+  $('swg').appendChild(b);
+}
+$('swg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setCard(b.dataset.id); });
+// arrows move the choice like radio buttons (6 a row) and stay out of the card shortcuts
+$('swg').addEventListener('keydown', e => {
+  const n = CARDS.length, i = CARDS.indexOf(cardOf());
+  const j = {ArrowRight: i + 1, ArrowLeft: i - 1, ArrowDown: i + 6, ArrowUp: i - 6, Home: 0, End: n - 1}[e.key];
+  if (j === undefined) return;
+  e.preventDefault(); e.stopPropagation();
+  setCard(CARDS[(j + n) % n].id, true);
+});
 if (MQL) { if (MQL.addEventListener) MQL.addEventListener('change', applyTheme); else if (MQL.addListener) MQL.addListener(applyTheme); }
 function renderSettings() {
   const th = S.theme === 'light' || S.theme === 'dark' ? S.theme : 'system';
   $('thS').setAttribute('aria-pressed', String(th === 'system'));
   $('thL').setAttribute('aria-pressed', String(th === 'light'));
   $('thD').setAttribute('aria-pressed', String(th === 'dark'));
-  applyTheme();
+  applyTheme(); applyCard();
   $('rate').value = S.rate; $('rateV').textContent = Number(S.rate).toFixed(1) + '×';
   $('oS').setAttribute('aria-pressed', String(S.order !== 'shuffle'));
   $('oR').setAttribute('aria-pressed', String(S.order === 'shuffle'));
