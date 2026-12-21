@@ -23,7 +23,7 @@
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--r:8px;--s:1;--bg:#000;--panel:#101113;--panel2:#18191c;--panel3:#232428;--line:#26282d;--ink:#ececed;--mute:#8e9198;--dim:#5e6168;--paper:#f1f0ec;--pink:#141416;
-  --onink:#000;--inkhi:#fff;--field:#000;--errline:#5b2622;--errink:#ffb3ab;--cardline:transparent;--bar:var(--panel);--barhov:var(--panel2);--plbg:#2c2d32;--plhov:#36373c;--bp:3px;--bb:36px;--bw:36px;
+  --onink:#000;--inkhi:#fff;--field:#000;--errline:#5b2622;--errink:#ffb3ab;--cardline:transparent;--bar:var(--panel);--barhov:var(--panel2);--plbg:#2c2d32;--plhov:#36373c;--bp:3px;--bb:36px;--bw:36px;--bi:3px;
   --sans:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Segoe UI",sans-serif}
 /* light mode: the device setting unless one is chosen in settings */
 :root[data-theme=light]{color-scheme:light;--bg:#e9e9ec;--panel:#fff;--panel2:#f1f1f3;--panel3:#e4e4e8;--line:#dcdde1;--ink:#151517;--mute:#666970;--dim:#9a9da4;--paper:#fff;
@@ -42,8 +42,8 @@ svg{display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* sizes scale with --s: 1 on phones and small screens, 1.2 on wide screens (corners stay 8px, hairlines 1px) */
-@media (min-width:900px){:root{--bw:18px}}
-@media (min-width:1280px){:root{--s:1.2;--bp:4px;--bb:44px;--bw:20px}}
+@media (min-width:900px){:root{--bw:18px;--bi:4px}}
+@media (min-width:1280px){:root{--s:1.2;--bp:4px;--bb:44px;--bw:20px;--bi:5px}}
 
 /* ---------- shell: one column on phones, panels around a canvas on wide screens ---------- */
 .shell{display:flex;flex-direction:column;gap:calc(6px*var(--s));padding:calc(6px*var(--s));min-height:100vh;min-height:100dvh}
@@ -161,6 +161,8 @@ dl{margin:0}
 .tb:hover{background:var(--barhov)}
 /* arrows: narrower than tall on wide screens, so they sit close to the numbers; full width on phones for thumbs */
 #prev,#next{width:var(--bw)}
+/* extra room between the left wall and the first arrow, about the same as the arrow-to-number gap */
+#prev{margin-left:var(--bi)}
 #prev svg,#next svg{width:calc(9px*var(--s))}
 .tb svg{width:calc(18px*var(--s));height:calc(18px*var(--s))}
 #pos{padding:0 var(--bp);text-align:center;white-space:pre;font:600 calc(12px*var(--s))/var(--bb) var(--sans);color:var(--ink)}
