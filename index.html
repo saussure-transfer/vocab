@@ -109,11 +109,10 @@ h1{margin:0;font-size:calc(13px*var(--s));font-weight:600;letter-spacing:.02em}
   .mob{display:none!important}
 }
 @media (max-width:899px){
-  /* one panel on phones: buttons on top, status tabs under them */
-  .rail{border-radius:var(--r) var(--r) 0 0}
-  .lp{margin-top:calc(-6px*var(--s));border-radius:0 0 var(--r) var(--r)}
+  /* phones: the buttons and the status tabs are two panels, 6px apart like everything else */
+  .lp:not(.open):has(>#chips:is(:empty,[hidden])){display:none}
   .ph-h{display:none}
-  .tabs{border-bottom:0}
+  .tabs{padding:calc(8px*var(--s));border-bottom:0}
   .lp.open .tabs{border-bottom:1px solid var(--line)}
   .list{display:none}
   .lp.open .list{display:block;max-height:50vh;border-bottom:0}
@@ -124,6 +123,12 @@ h1{margin:0;font-size:calc(13px*var(--s));font-weight:600;letter-spacing:.02em}
 .cv{--cw:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(16px*var(--s));padding:calc(10px*var(--s)) 0 calc(4px*var(--s))}
 /* wide screens: the card fills the canvas height (up to 810px), up to 760px wide, never wider than tall */
 @media (min-width:900px){.cv{--ch:min(calc(100dvh - 214px*var(--s)),calc(810px*var(--s)));--cw:min(100%,calc(760px*var(--s)),var(--ch));padding:calc(16px*var(--s));overflow:auto}}
+/* phones: the canvas lets go of its children so the order can be card, timeline, move bar, all 6px apart */
+@media (max-width:899px){
+  .cv{display:contents}
+  .cv>*{order:3;align-self:center}
+  .cv>#pill{order:5}
+}
 .note,.msg{width:min(100%,calc(520px*var(--s)));margin:0;padding:calc(12px*var(--s)) calc(14px*var(--s));border:1px solid var(--line);border-radius:var(--r);background:var(--panel);font-size:calc(13px*var(--s))}
 .msg.err{border-color:var(--errline);color:var(--errink)}
 .stage{width:var(--cw)}
@@ -133,7 +138,10 @@ h1{margin:0;font-size:calc(13px*var(--s));font-weight:600;letter-spacing:.02em}
 
 /* the card is the one bright thing on the canvas */
 .card{position:relative;aspect-ratio:3/4;display:flex;flex-direction:column;padding:calc(16px*var(--s)) calc(18px*var(--s)) calc(20px*var(--s));border-radius:var(--r);background:var(--paper);color:var(--pink);box-shadow:0 0 0 1px var(--cardline);overflow-y:auto;cursor:pointer;scrollbar-width:thin;-webkit-tap-highlight-color:transparent}
-@media (max-width:899px){.card{aspect-ratio:auto;height:max(140px,calc(100vh - 246px));height:max(140px,calc(100dvh - 246px))}}
+/* phones: the card takes what is left after the panels, the timeline, the move bar and the 6px gaps */
+@media (max-width:899px){.card{aspect-ratio:auto;height:max(140px,calc(100vh - 236px));height:max(140px,calc(100dvh - 236px))}}
+/* phones without status tabs (one status only): the 52px of that panel and its gap go to the card */
+@media (max-width:899px){.shell:has(.lp:not(.open)>#chips[hidden]) .card{height:max(140px,calc(100dvh - 184px))}}
 @media (min-width:900px){.card{aspect-ratio:auto;height:var(--ch)}}
 .ctop{display:flex;align-items:center;gap:calc(12px*var(--s));font-size:calc(12px*var(--s));color:#5a5c61}
 /* status: a colored dot only, like the word list; the name is in the tooltip and for screen readers.
@@ -237,9 +245,12 @@ dl{margin:0}
 
 /* ---------- position timeline ---------- */
 .tl{display:flex;align-items:center;gap:calc(18px*var(--s));padding:calc(6px*var(--s)) calc(24px*var(--s)) calc(6px*var(--s)) calc(16px*var(--s))}
-@media (max-width:899px){.tl{position:sticky;bottom:calc(6px*var(--s));gap:calc(12px*var(--s));padding:calc(4px*var(--s)) calc(18px*var(--s)) calc(4px*var(--s)) calc(12px*var(--s))}}
-/* a phone on its side: too short for the timeline to stay pinned, it would cover the move bar */
-@media (max-width:899px) and (max-height:500px){.tl{position:static}}
+@media (max-width:899px){.tl{gap:calc(12px*var(--s));padding:calc(4px*var(--s)) calc(18px*var(--s)) calc(4px*var(--s)) calc(12px*var(--s))}}
+/* phones: when the list or settings make the page long, the timeline and the move bar stay at the bottom, 6px apart */
+@media (max-width:899px) and (min-height:501px){
+  #pill{position:sticky;bottom:calc(6px*var(--s))}
+  .tl{position:sticky;bottom:calc(var(--bb) + 2*var(--bp) + 2px + 12px*var(--s))}
+}
 .tln{flex:none;font:calc(12px*var(--s)) var(--sans);color:var(--mute)}
 .track{position:relative;flex:1;height:calc(46px*var(--s));cursor:pointer;touch-action:none}
 .labs span{position:absolute;top:calc(3px*var(--s));transform:translateX(-50%);font:calc(11px*var(--s)) var(--sans);color:var(--dim);white-space:nowrap}
