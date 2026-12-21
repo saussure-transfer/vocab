@@ -123,7 +123,8 @@ h1{margin:0;font-size:calc(13px*var(--s));font-weight:600;letter-spacing:.02em}
 
 /* ---------- canvas ---------- */
 .cv{--cw:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(16px*var(--s));padding:calc(10px*var(--s)) 0 calc(4px*var(--s))}
-@media (min-width:900px){.cv{--cw:min(100%,calc(460px*var(--s)),calc((100dvh - 214px*var(--s)) * .75));padding:calc(16px*var(--s));overflow:auto}}
+/* wide screens: the card fills the canvas height (up to 810px), up to 760px wide, never wider than tall */
+@media (min-width:900px){.cv{--ch:min(calc(100dvh - 214px*var(--s)),calc(810px*var(--s)));--cw:min(100%,calc(760px*var(--s)),var(--ch));padding:calc(16px*var(--s));overflow:auto}}
 .note,.msg{width:min(100%,calc(520px*var(--s)));margin:0;padding:calc(12px*var(--s)) calc(14px*var(--s));border:1px solid var(--line);border-radius:var(--r);background:var(--panel);font-size:calc(13px*var(--s))}
 .msg.err{border-color:var(--errline);color:var(--errink)}
 .stage{width:var(--cw)}
@@ -134,9 +135,10 @@ h1{margin:0;font-size:calc(13px*var(--s));font-weight:600;letter-spacing:.02em}
 /* the card is the one bright thing on the canvas */
 .card{position:relative;aspect-ratio:3/4;display:flex;flex-direction:column;padding:calc(16px*var(--s)) calc(18px*var(--s)) calc(20px*var(--s));border-radius:var(--r);background:var(--paper);color:var(--pink);box-shadow:0 0 0 1px var(--cardline);overflow-y:auto;cursor:pointer;scrollbar-width:thin;-webkit-tap-highlight-color:transparent}
 @media (max-width:899px){.card{aspect-ratio:auto;height:max(240px,calc(100vh - 246px));height:max(240px,calc(100dvh - 246px))}}
+@media (min-width:900px){.card{aspect-ratio:auto;height:var(--ch)}}
 .ctop{display:flex;align-items:center;gap:calc(8px*var(--s));font-size:calc(12px*var(--s));color:#5a5c61}
-.pill{display:inline-flex;align-items:center;gap:calc(6px*var(--s));padding:2px calc(9px*var(--s));border:1px solid #0000001f;border-radius:var(--r);color:#1d1d20;font-weight:500}
-.pill::before{content:"";width:calc(7px*var(--s));height:calc(7px*var(--s));border-radius:var(--r);background:var(--c)}
+/* status: a colored dot only, like the word list; the name is in the tooltip and for screen readers */
+.sdot{flex:none;width:calc(8px*var(--s));height:calc(8px*var(--s));border-radius:var(--r);background:var(--c)}
 .pos{font:calc(12px*var(--s)) var(--mono)}
 .cnt{display:none}
 .spk{flex:none;margin-left:auto;width:calc(40px*var(--s));height:calc(40px*var(--s));border:0;border-radius:var(--r);background:#141416;color:#fff;display:grid;place-items:center}
@@ -187,10 +189,14 @@ dl{margin:0}
 .v{font:calc(12px*var(--s)) var(--mono)}
 .lnkb{height:calc(24px*var(--s));padding:0 calc(8px*var(--s));border:1px solid var(--line);border-radius:var(--r);background:none;font-size:calc(12px*var(--s));color:var(--mute)}
 .lnkb:hover{color:var(--ink)}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:2px;border:1px solid var(--line);border-radius:var(--r)}
-.seg button{height:calc(30px*var(--s));border:0;border-radius:calc(var(--r) - 3px);background:none;color:var(--mute);font-size:calc(12px*var(--s))}
+/* choices as underlined tabs: words on a hairline, the chosen one underlined */
+.seg{display:grid;grid-template-columns:1fr 1fr;box-shadow:inset 0 -1px 0 var(--line)}
+.seg button{position:relative;height:calc(32px*var(--s));border:0;border-radius:var(--r);background:none;color:var(--mute);font-size:calc(12px*var(--s))}
+.seg button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:transparent}
 .seg button:hover{color:var(--ink)}
-.seg button[aria-pressed=true]{background:var(--panel3);color:var(--ink)}
+.seg button[aria-pressed=true]{color:var(--ink);font-weight:500}
+.seg button[aria-pressed=true]::after{background:var(--ink)}
+.seg button:focus-visible{outline-offset:-2px}
 .seg button[hidden]+button{grid-column:1/-1}
 .seg.three{grid-template-columns:repeat(3,1fr)}
 /* hairline slider with a tick for a thumb */
@@ -723,7 +729,7 @@ function updateMeta() {
 function makeCard(w, i, n) {
   const c = el('article', 'card'); c.dataset.i = i;
   const top = el('div', 'ctop');
-  if (w.st) { const p = el('span', 'pill', w.st); p.style.setProperty('--c', STC[w.st] || '#ccc'); top.appendChild(p); }
+  if (w.st) { const p = el('span', 'sdot'); p.style.setProperty('--c', STC[w.st] || '#ccc'); p.setAttribute('role', 'img'); p.setAttribute('aria-label', '상태: ' + w.st); p.title = w.st; top.appendChild(p); }
   if (w.pos) top.appendChild(el('span', 'pos', w.pos));
   top.appendChild(el('span', 'cnt', (i + 1) + ' / ' + n));
   const b = el('button', 'spk'); b.type = 'button'; b.setAttribute('aria-label', '읽기'); b.innerHTML = ICON_SPK;
