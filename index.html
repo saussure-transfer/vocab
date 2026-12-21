@@ -332,7 +332,7 @@ dl{margin:0}
     <p id="meta2" class="sm mob"></p>
   </div></details>
   <details class="grp"><summary>도움말</summary><div class="in">
-    <p class="sm">상태 탭으로 볼 단어를 고를 수 있습니다. 처음에는 졸업을 숨깁니다. 목록에서 단어를 누르거나 아래 막대를 눌러 원하는 단어로 바로 갈 수 있고, 키보드 ←, →로 넘기고 자동 재생에서는 스페이스로 멈춥니다.</p>
+    <p class="sm">상태 탭으로 볼 단어를 고를 수 있습니다. 처음에는 졸업을 숨깁니다. 목록에서 단어를 누르거나 아래 막대를 눌러 원하는 단어로 바로 갈 수 있고, 키보드 ←, →로 넘기고, 스페이스는 카드에서는 뒤집기, 자동 재생에서는 재생과 멈춤입니다. Z는 카드, X는 자동 재생으로 바꿉니다.</p>
     <p class="sm">시트를 고친 뒤 ↻를 누르면 반영되는데, 게시된 시트는 Google 쪽에 반영되기까지 몇 분 걸릴 수 있습니다. <a href="https://github.com/saussure-transfer/vocab">소스 코드</a></p>
   </div></details>
 </aside>
@@ -764,11 +764,17 @@ function flipCard(c, open) {
   const tf = a => 'perspective(' + P + 'px) rotateX(' + a + 'deg) scale(' + (P / (P + 1.04 * H / 2 * Math.abs(Math.sin(a * Math.PI / 180)))).toFixed(4) + ')';
   const half = (a, b) => Array.from({length: N + 1}, (_, k) => ({transform: tf(a + (b - a) * k / N)}));
   c._flip = true;
-  c.animate(half(0, 90 * d), {duration: 180, easing: 'ease-in'}).onfinish = () => {
+  c.animate(half(0, 90 * d), {duration: 120, easing: 'ease-in'}).onfinish = () => {
     c.classList.toggle('open', open);
-    c.animate(half(-90 * d, 0), {duration: 220, easing: 'ease-out'}).onfinish = () => { c._flip = false; };
+    c.animate(half(-90 * d, 0), {duration: 147, easing: 'ease-out'}).onfinish = () => { c._flip = false; };
   };
   return true;
+}
+/* card mode: open reads the meaning, closing stops it (tap or Space) */
+function toggleCard(c) {
+  const open = !c.classList.contains('open');
+  if (!flipCard(c, open)) return;
+  if (open) speak(backLines(list[+c.dataset.i])); else { runId++; stopAll(); }
 }
 function render() {
   renderChips(); applyList(); updateMeta(); renderList(); renderTimeline();
@@ -995,9 +1001,7 @@ $('deck').addEventListener('click', e => {
   const i = +c.dataset.i;
   if (e.target.closest('.spk')) { const w = list[i]; speak(c.classList.contains('open') ? wordLines(w).concat(backLines(w)) : wordLines(w)); return; }
   if (i !== idx) { goCard(i, true); return; }
-  const open = !c.classList.contains('open');
-  if (!flipCard(c, open)) return;
-  if (open) speak(backLines(list[i])); else { runId++; stopAll(); }
+  toggleCard(c);
 });
 $('prev').addEventListener('click', () => move(-1));
 $('next').addEventListener('click', () => move(1));
@@ -1023,13 +1027,31 @@ $('autoView').addEventListener('click', e => {
 });
 $('play').addEventListener('click', () => { if (playing) { pause(); return; } if (S.mode !== 'auto') setMode('auto'); play(); });
 
+// focus that arrived with Tab keeps Space for its control; a click hands Space back to the shortcuts
+// (:focus-visible cannot tell: a key press makes any focused button match it)
+let tabNav = false;
+addEventListener('pointerdown', () => { tabNav = false; }, true);
+addEventListener('keydown', e => { if (e.key === 'Tab') tabNav = true; }, true);
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,select,textarea')) return;
+  // Z card, X auto play; by key position, so it works with the Korean keyboard too
+  if ((e.code === 'KeyZ' || e.code === 'KeyX') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const m = e.code === 'KeyZ' ? 'card' : 'auto';
+    if (S.mode !== m) setMode(m);
+    e.preventDefault(); return;
+  }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     const d = e.key === 'ArrowRight' ? 1 : -1; interacted = true;
     move(d);
     e.preventDefault();
   } else if (e.key === ' ' && S.mode === 'auto') { playing ? pause() : play(); e.preventDefault(); }
+  else if (e.key === ' ') {
+    // card mode: Space flips the card, but a control reached with Tab keeps Space for itself
+    if (tabNav && e.target.closest('button,a,summary,[tabindex]')) return;
+    e.preventDefault();
+    const c = $('deck').children[idx];
+    if (c && !e.repeat && !$('cardView').hidden) { interacted = true; toggleCard(c); }
+  }
 });
 addEventListener('resize', () => { if (S.mode === 'card' && list.length) goCard(idx, false); });
 setInterval(() => { if (all.length) updateMeta(); }, 60000);
