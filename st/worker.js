@@ -27,6 +27,7 @@ const ortReady = import(ORT + 'ort.wasm.bundle.min.mjs').then(m => {
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1;
   return m;
 });
+ortReady.catch(() => {}); // a failed download is reported when load() awaits it, not as an uncaught error
 
 let sess = null, cfg = null, idx = null, TTL = null, DP = null, nVoices = 0, loading = null;
 const queue = [];

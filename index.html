@@ -133,7 +133,7 @@ h1{margin:0;font-size:calc(13px*var(--s));font-weight:600;letter-spacing:.02em}
 
 /* the card is the one bright thing on the canvas */
 .card{position:relative;aspect-ratio:3/4;display:flex;flex-direction:column;padding:calc(16px*var(--s)) calc(18px*var(--s)) calc(20px*var(--s));border-radius:var(--r);background:var(--paper);color:var(--pink);box-shadow:0 0 0 1px var(--cardline);overflow-y:auto;cursor:pointer;scrollbar-width:thin;-webkit-tap-highlight-color:transparent}
-@media (max-width:899px){.card{aspect-ratio:auto;height:max(240px,calc(100vh - 246px));height:max(240px,calc(100dvh - 246px))}}
+@media (max-width:899px){.card{aspect-ratio:auto;height:max(140px,calc(100vh - 246px));height:max(140px,calc(100dvh - 246px))}}
 @media (min-width:900px){.card{aspect-ratio:auto;height:var(--ch)}}
 .ctop{display:flex;align-items:center;gap:calc(12px*var(--s));font-size:calc(12px*var(--s));color:#5a5c61}
 /* status: a colored dot only, like the word list; the name is in the tooltip and for screen readers.
@@ -238,6 +238,8 @@ dl{margin:0}
 /* ---------- position timeline ---------- */
 .tl{display:flex;align-items:center;gap:calc(18px*var(--s));padding:calc(6px*var(--s)) calc(24px*var(--s)) calc(6px*var(--s)) calc(16px*var(--s))}
 @media (max-width:899px){.tl{position:sticky;bottom:calc(6px*var(--s));gap:calc(12px*var(--s));padding:calc(4px*var(--s)) calc(18px*var(--s)) calc(4px*var(--s)) calc(12px*var(--s))}}
+/* a phone on its side: too short for the timeline to stay pinned, it would cover the move bar */
+@media (max-width:899px) and (max-height:500px){.tl{position:static}}
 .tln{flex:none;font:calc(12px*var(--s)) var(--sans);color:var(--mute)}
 .track{position:relative;flex:1;height:calc(46px*var(--s));cursor:pointer;touch-action:none}
 .labs span{position:absolute;top:calc(3px*var(--s));transform:translateX(-50%);font:calc(11px*var(--s)) var(--sans);color:var(--dim);white-space:nowrap}
@@ -419,6 +421,8 @@ function exLines(w) {
   if (!S.readEx || !w.ex) return [];
   const out = [];
   const add = (t, lang) => {
+    // an English alternative in brackets is for the eye: "renowned[international-caliber]" reads as "renowned"; "a(n)" as "a"
+    if (lang === 'en') t = t.replace(/\[[^\[\]]*\]/g, ' ').replace(/\b(a)\(n\)/gi, '$1');
     t = t.replace(/[<>{}~*]/g, ' ').replace(/\s+/g, ' ').replace(/\s+([,.?!;:])/g, '$1').replace(/^[\s,;:·\-]+|[\s,;:·\-]+$/g, '').trim();
     if (lang === 'ko' ? !/[가-힣]/.test(t) : !/[A-Za-z]{2,}/.test(t)) return;
     const last = out[out.length - 1];
@@ -743,6 +747,7 @@ function makeCard(w, i, n) {
   if (w.pos) top.appendChild(el('span', 'pos', w.pos));
   top.appendChild(el('span', 'cnt', (i + 1) + ' / ' + n));
   const b = el('button', 'spk'); b.type = 'button'; b.setAttribute('aria-label', '읽기'); b.innerHTML = ICON_SPK;
+  b.tabIndex = -1; // only the card on screen takes Tab (syncPos), or tabbing would scroll through every card
   top.appendChild(b);
   c.appendChild(top);
   c.appendChild(el('h2', 'word', w.w));
@@ -773,11 +778,12 @@ function flipCard(c, open) {
   };
   return true;
 }
-/* card mode: open reads the meaning, closing stops it (tap or Space) */
+/* card mode: a flip (tap or Space) never starts speech; only the speaker button does.
+   Flipping back to the front stops what the speaker button started. */
 function toggleCard(c) {
   const open = !c.classList.contains('open');
   if (!flipCard(c, open)) return;
-  if (open) speak(backLines(list[+c.dataset.i])); else { runId++; stopAll(); }
+  if (!open) { runId++; stopAll(); }
 }
 function render() {
   renderChips(); applyList(); updateMeta(); renderList(); renderTimeline();
@@ -798,18 +804,22 @@ function renderDeck() {
   d.appendChild(f);
   requestAnimationFrame(() => goCard(idx, false));
 }
+// the card a smooth move is heading to, until the deck settles: a tap or Space during the slide acts on it
+let goal = -1;
 function goCard(i, smooth) {
   const d = $('deck'); if (!list.length) return;
   i = Math.max(0, Math.min(list.length - 1, i));
   const c = d.children[i]; if (!c) return;
+  goal = smooth ? i : -1;
   if (!smooth) { quietUntil = Date.now() + 500; idx = i; updatePos(); }
   d.scrollTo({left: c.offsetLeft, behavior: smooth ? 'smooth' : 'auto'});
 }
 function updatePos() { S.key = keyOf(list[idx]); save(); syncPos(); }
 let settleT = 0;
 function settle() {
-  const d = $('deck'); const step = d.clientWidth + (parseFloat(getComputedStyle(d).columnGap) || 0); if (!step) return;
+  const d = $('deck'); const step = d.getBoundingClientRect().width + (parseFloat(getComputedStyle(d).columnGap) || 0); if (!step) return;
   const i = Math.max(0, Math.min(list.length - 1, Math.round(d.scrollLeft / step)));
+  goal = -1;
   if (i === idx && Date.now() < quietUntil) return;
   const changed = i !== idx; idx = i; updatePos();
   if (changed && S.auto && interacted && Date.now() > quietUntil) speak(wordLines(list[idx]));
@@ -852,6 +862,9 @@ function showPh(i) {
   const n = list.length;
   $('ph').style.left = (n > 1 ? i / (n - 1) * 100 : 0) + '%';
   $('phl').textContent = n ? String(i + 1) : '0';
+  // a tick number under the playhead number would show around its edges: hide it while they touch
+  const r = $('phl').getBoundingClientRect();
+  for (const s of $('labs').children) { s.style.visibility = ''; const q = s.getBoundingClientRect(); if (r.width && q.left < r.right + 2 && q.right > r.left - 2) s.style.visibility = 'hidden'; }
 }
 let posKey = '';
 function fitPos(n) { // room for the widest number, so the bar keeps its length as the number changes
@@ -866,6 +879,8 @@ function syncPos() {
   const n = list.length, t = $('track');
   $('pos').textContent = n ? (idx + 1) + ' / ' + n : '0 / 0';
   fitPos(n);
+  const d = $('deck'); d.querySelectorAll('.spk[tabindex="0"]').forEach(x => { x.tabIndex = -1; });
+  const cc = d.children[idx]; if (cc) cc.querySelector('.spk').tabIndex = 0;
   showPh(idx);
   t.setAttribute('aria-valuemax', String(Math.max(1, n))); t.setAttribute('aria-valuenow', String(idx + 1));
   t.setAttribute('aria-valuetext', n ? (idx + 1) + '번째 ' + list[idx].w : '단어 없음');
@@ -891,6 +906,7 @@ const sec = v => (+v).toFixed(1) + '초';
 function fillNow(open) {
   if (!list.length) return;
   const c = makeCard(list[idx], idx, list.length); c.id = 'now'; c.classList.add('solo'); if (open) c.classList.add('open');
+  c.querySelector('.spk').tabIndex = 0;
   $('now').replaceWith(c);
   S.key = keyOf(list[idx]); save(); syncPos();
 }
@@ -1003,7 +1019,7 @@ $('deck').addEventListener('click', e => {
   const c = e.target.closest('.card'); if (!c) return;
   const i = +c.dataset.i;
   if (e.target.closest('.spk')) { const w = list[i]; speak(c.classList.contains('open') ? wordLines(w).concat(backLines(w)) : wordLines(w)); return; }
-  if (i !== idx) { goCard(i, true); return; }
+  if (i !== idx && i !== goal) { goCard(i, true); return; }
   toggleCard(c);
 });
 $('prev').addEventListener('click', () => move(-1));
@@ -1052,11 +1068,11 @@ document.addEventListener('keydown', e => {
     // card mode: Space flips the card, but a control reached with Tab keeps Space for itself
     if (tabNav && e.target.closest('button,a,summary,[tabindex]')) return;
     e.preventDefault();
-    const c = $('deck').children[idx];
+    const c = $('deck').children[goal >= 0 ? goal : idx];
     if (c && !e.repeat && !$('cardView').hidden) { interacted = true; toggleCard(c); }
   }
 });
-addEventListener('resize', () => { if (S.mode === 'card' && list.length) goCard(idx, false); });
+addEventListener('resize', () => { if (!list.length) return; if (S.mode === 'card') goCard(idx, false); else showPh(idx); });
 setInterval(() => { if (all.length) updateMeta(); }, 60000);
 
 /* ---------- start ---------- */
