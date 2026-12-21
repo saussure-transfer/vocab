@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단어 듣기</title>
+<meta name="description" content="Google 시트 단어장을 불러와 카드로 넘기며 뜻을 확인하고, 단어는 영어로 뜻은 한국어로 읽어 주는 단어 암기 앱입니다.">
+<meta property="og:title" content="단어 듣기">
+<meta property="og:description" content="내 Google 시트 단어장을 카드와 자동 재생으로 듣는 단어 암기 앱">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#2340d8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1013);--ink:light-dark(#16171a,#eef0f4);--mute:light-dark(#5f636b,#a0a5af);--line:light-dark(#e2e5ea,#2a2d35);--soft:light-dark(#f2f4f8,#1a1c22);--card:light-dark(#2340d8,#2a46de);--acc:#ffe14d;--accink:#16171a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans","Pretendard Variable",Pretendard,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.app{max-width:640px;margin:0 auto;padding:10px 16px 28px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.top{display:flex;align-items:center;gap:8px;padding:4px 0 10px}
+.ttl{flex:1}
+.ttl h1{margin:0;font:800 30px/1.05 "Sofia Sans Condensed","Pretendard Variable",Pretendard,sans-serif}
+.ttl p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.icon{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center}
+.icon svg{width:22px;height:22px}
+.icon[aria-expanded=true]{background:var(--soft)}
+.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+<header class="top">
+  <div class="ttl"><h1>단어 듣기</h1><p id="meta">시트에서 불러오는 중…</p></div>
+  <button id="refresh" class="icon" aria-label="단어장 새로 불러오기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
+  <button id="gear" class="icon" aria-label="설정" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+</header>
+
+<style>
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:10px;min-height:44px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.chip b{font-weight:600;color:var(--mute)}
+.chip[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+</style>
+<div class="seg" role="group" aria-label="보기 방식">
+  <button id="mCard" aria-pressed="true">카드 넘기기</button>
+  <button id="mAuto" aria-pressed="false">자동 재생</button>
+</div>
+<div id="chips" class="chips" aria-label="상태 고르기"></div>
+
+<style>
+.set{background:var(--soft);border-radius:18px;padding:14px 16px;margin:8px 0 4px;display:grid;gap:14px}
+.set label,.set .lab{font-size:14px;font-weight:600}
+.set .r{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.set .seg{background:var(--bg);flex:1 1 220px}
+.set select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.set input[type=range]{flex:1 1 160px;accent-color:var(--card);min-height:44px}
+.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--card)}
+.set .sm{font-size:13px;color:var(--mute);margin:0}
+.set a{color:inherit}
+.vbox{display:grid;gap:12px}
+.set .grow{flex:1 1 140px}
+.vbox select{flex:1 1 180px;max-width:100%}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+</style>
+<section id="set" class="set" hidden>
+  <div class="r"><span class="lab">단어장</span><span id="srcLabel" class="sm grow"></span><button id="chgSrc" class="btn" type="button">바꾸기</button></div>
+  <div class="r"><span class="lab">음성</span>
+    <div class="seg" role="group" aria-label="음성 엔진"><button id="eS" aria-pressed="false">내장 고품질</button><button id="eD" aria-pressed="false">기기 음성</button></div>
+  </div>
+  <p id="engNote" class="sm" hidden></p>
+  <div id="stbox" class="vbox" hidden>
+    <p class="sm">Supertone이 공개한 Supertonic 3 모델로 이 기기 안에서 음성을 만들어 읽습니다. 글자가 밖으로 나가지 않습니다. 처음 한 번 약 150MB를 내려받고, 그다음부터는 이 브라우저에 저장된 것을 씁니다.</p>
+    <p id="stStat" class="sm" role="status" hidden></p>
+    <div class="r"><label for="stV">목소리</label><select id="stV"></select><button id="tS" class="btn" type="button">미리 듣기</button></div>
+    <div class="r"><label for="stQ">품질</label><select id="stQ"><option value="4">빠름</option><option value="5">보통</option><option value="8">좋음 (느림)</option></select></div>
+  </div>
+  <div id="vbox" class="vbox" hidden>
+    <div class="r"><label for="vEn">영어 음성</label><select id="vEn"></select><button id="tEn" class="btn" type="button">미리 듣기</button></div>
+    <div class="r"><label for="vKo">한국어 음성</label><select id="vKo"></select><button id="tKo" class="btn" type="button">미리 듣기</button></div>
+    <p class="sm">★ 표시는 자연스러운 고품질 음성입니다. 목록은 브라우저와 기기마다 다릅니다.</p>
+  </div>
+  <div class="r"><label for="rate">속도 <span id="rateV">1.0×</span></label><input id="rate" type="range" min="0.7" max="1.5" step="0.1" value="1"></div>
+  <div class="r"><span class="lab">순서</span>
+    <div class="seg" role="group" aria-label="순서"><button id="oS" aria-pressed="true">시트 순서</button><button id="oR" aria-pressed="false">섞기</button></div>
+    <button id="reshuf" class="btn" hidden>다시 섞기</button>
+  </div>
+  <div class="r"><label for="autoSpk">카드를 넘기면 단어 읽기</label><input id="autoSpk" type="checkbox" checked></div>
+  <div class="r"><label for="gap1">자동 재생: 단어 뒤 대기</label>
+    <select id="gap1"><option value="0.5">0.5초</option><option value="1">1초</option><option value="1.5">1.5초</option><option value="2">2초</option><option value="3">3초</option><option value="5">5초</option></select></div>
+  <div class="r"><label for="gap2">자동 재생: 다음 단어 전 대기</label>
+    <select id="gap2"><option value="0.5">0.5초</option><option value="1">1초</option><option value="2">2초</option><option value="3">3초</option></select></div>
+  <p class="sm">위의 상태 버튼으로 볼 단어를 고를 수 있습니다. 처음에는 졸업을 숨깁니다. 시트를 고친 뒤 ↻를 누르면 반영되는데, 게시된 시트는 Google 쪽에 반영되기까지 몇 분 걸릴 수 있습니다. <a href="https://github.com/saussure-transfer/saussure-vocab">소스 코드</a></p>
+</section>
+
+<style>
+.msg{margin:10px 0;padding:14px 16px;border-radius:14px;background:var(--soft);font-size:15px}
+.msg.err{background:light-dark(#fff1f0,#2a1716)}
+.msg button{margin-top:10px}
+.note{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:light-dark(#fff6d6,#2b2614);font-size:14px}
+.card{position:relative;background:var(--card);color:#fff;border-radius:24px;padding:16px 18px 20px;height:clamp(340px,60vh,560px);display:flex;flex-direction:column;overflow-y:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ctop{display:flex;align-items:center;gap:8px;font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgb(255 255 255/.16);font-weight:600}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.pos{opacity:.85}
+.cnt{margin-left:auto;opacity:.75;font-variant-numeric:tabular-nums}
+.spk{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--acc);color:var(--accink);display:grid;place-items:center}
+.spk svg{width:24px;height:24px}
+.word{margin:auto 0 6px;font:800 clamp(42px,13vw,72px)/1.02 "Sofia Sans Condensed",sans-serif;overflow-wrap:anywhere}
+.hint{opacity:.72;font-size:14px}
+.back{display:none}
+.card.open .word{margin:14px 0 8px;font-size:clamp(32px,9vw,44px)}
+.card.open .hint{display:none}
+.card.open .back{display:block}
+.mean{font-size:19px;font-weight:600;line-height:1.5;margin:0 0 12px;white-space:pre-line}
+.rw{display:grid;grid-template-columns:4em minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid rgb(255 255 255/.22);font-size:15px}
+.rw dt{opacity:.72}
+.rw dd{margin:0;overflow-wrap:anywhere}
+.rw.ex dd{font-style:italic}
+dl{margin:0}
+</style>
+<p id="note" class="note" role="status" hidden></p>
+<div id="msg" class="msg" hidden></div>
+
+<style>
+.sm{font-size:13px;color:var(--mute)}
+.setup{margin:12px 0;padding:18px;border-radius:20px;background:var(--soft)}
+.setup h2{margin:0 0 10px;font-size:21px;line-height:1.3}
+.setup ol{margin:0 0 14px;padding-inline-start:1.3em}
+.setup li{margin:5px 0}
+.srcf{display:flex;gap:8px;flex-wrap:wrap}
+.srcf input{flex:1 1 240px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.srcf button{min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--card);color:#fff;font-weight:600}
+.setup .err{color:light-dark(#b42318,#ff8a80);font-size:14px}
+.lnk{color:inherit;text-decoration:underline;cursor:pointer}
+</style>
+<section id="setup" class="setup" hidden>
+  <h2>내 단어장 시트 연결하기</h2>
+  <ol>
+    <li>Google 시트에서 <b>파일 → 공유 → 웹에 게시</b>를 엽니다.</li>
+    <li>단어가 있는 시트(예: 어휘장)와 <b>쉼표로 구분된 값(.csv)</b>을 고르고 <b>게시</b>를 누릅니다.</li>
+    <li>나온 링크를 복사해 아래에 붙여 넣습니다.</li>
+  </ol>
+  <form id="srcForm" class="srcf"><input id="src" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv" aria-label="시트 링크"><button type="submit">불러오기</button></form>
+  <p id="srcErr" class="err" role="alert" hidden></p>
+  <p class="sm">CSV 파일이 있다면 <label class="lnk" for="csvFile">파일에서 열기</label><input id="csvFile" type="file" accept=".csv,text/csv" hidden></p>
+  <p class="sm">첫 줄의 열 이름으로 칸을 찾습니다: 어휘(또는 단어), 상태, 품사, 뜻, 유의어, 반의어, 예문. 웹에 게시한 시트는 링크를 아는 누구나 볼 수 있습니다. 링크와 단어 목록은 이 브라우저에만 저장됩니다.</p>
+</section>
+
+<style>
+.deck{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:8px;overscroll-behavior-x:contain}
+.deck::-webkit-scrollbar{display:none}
+.deck>.card{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-top:12px}
+.nav button,.ctl button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.nav span{font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px;text-align:center;min-width:6em}
+</style>
+<section id="cardView" hidden>
+  <div id="deck" class="deck" aria-label="단어 카드"></div>
+  <div class="nav"><button id="prev">← 이전</button><span id="pos">0 / 0</span><button id="next">다음 →</button></div>
+</section>
+
+<style>
+.solo{margin-top:8px}
+.bar{height:5px;background:var(--line);border-radius:5px;margin:14px 0 12px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--card);transition:width .3s}
+.ctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px}
+.ctl .play{width:76px;height:76px;border-radius:50%;border:0;background:var(--acc);color:var(--accink);display:grid;place-items:center}
+.play svg{width:32px;height:32px}
+.apos{text-align:center;color:var(--mute);font-size:14px;margin:10px 0 0;font-variant-numeric:tabular-nums}
+</style>
+<section id="autoView" hidden>
+  <article id="now" class="card solo"></article>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="ctl"><button id="aPrev">← 이전</button><button id="play" class="play" aria-label="재생"></button><button id="aNext">다음 →</button></div>
+  <p id="aPos" class="apos"></p>
+</section>
+
+</div>
+
+<script>
+{
+const STC = {'미점검':'#b9bdc7','안정':'#4fd1c5','관찰':'#ffe14d','주의':'#ffa94d','집중공략':'#ff6b6b','졸업':'#69db7c'};
+const STORD = ['집중공략','주의','관찰','미점검','안정','졸업'];
+const POSK = {n:'명사',v:'동사',adj:'형용사',adv:'부사',phr:'구',prep:'전치사',conj:'접속사'};
+const ICON_SPK = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+const $ = id => document.getElementById(id);
+const LS = 'saussure-vocab-v1';
+
+const S = {mode:'card', engine:'device', stVoice:0, stSteps:5, rate:1, gap1:1.5, gap2:1, auto:true, order:'sheet', seed:1, off:['졸업'], key:''};
+try { Object.assign(S, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
+
+let all = [], list = [], idx = 0, sig = '';
+let runId = 0, playing = false, interacted = false, wake = null, quietUntil = 0;
+
+/* ---------- helpers ---------- */
+const keyOf = w => w ? w.row + ':' + w.w : '';
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function fnv(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function ago(t) { const s = Math.max(0, (Date.now() - t) / 1000); if (s < 60) return '방금'; if (s < 3600) return Math.floor(s / 60) + '분 전'; if (s < 86400) return Math.floor(s / 3600) + '시간 전'; return Math.floor(s / 86400) + '일 전'; }
+
+function cleanWord(w) { return w.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim() || w; }
+const HANJA = /[\u2E80-\u2FDF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/g;
+const HAN1 = /[\u2E80-\u2FDF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/;
+const POSW = {noun:'명사', verb:'동사', adjective:'형용사', adverb:'부사'};
+function segs(m) {
+  let s = String(m || '');
+  s = s.replace(/\(([^()]*)\)/g, (x, inner) => HAN1.test(inner) && !/[가-힣A-Za-z0-9]/.test(inner) ? '' : x).replace(HANJA, '');
+  s = s.replace(/[(\[]([^()\[\]가-힣\d]*)[)\]]/g, (x, inner) => (inner.match(/[A-Za-z]+/g) || []).length <= 2 ? ' ' : x);
+  const ko = /[가-힣]/.test(s);
+  s = s.replace(/\b(Noun|Verb|Adjective|Adverb)\b/gi, w => ko ? POSW[w.toLowerCase()] + ', ' : ' ');
+  s = s.replace(/(^|[\s;,(])(n|v|adj|adv|phr|prep|conj)\.(?=\s|$)/g, (x, a, p) => a + (ko ? POSK[p] + ', ' : ' '));
+  s = s.replace(/[<>\[\]{}~]/g, ' ').replace(/\d+\s*[.)]\s*/g, ', ');
+  const parts = s.split(/([A-Za-z][A-Za-z0-9'’\-\s,.;:\/&()]*[A-Za-z0-9.)]|[A-Za-z])/);
+  const out = [];
+  parts.forEach((part, i) => {
+    const lang = i % 2 ? 'en' : 'ko';
+    const t = part.replace(/[()]/g, ' ').replace(/\s*([,;:.])\s*/g, '$1 ').replace(/(?:[,;:.]\s*){2,}/g, m2 => m2.trim()[0] + ' ')
+      .replace(/\s+/g, ' ').replace(/^[\s,;:.·\-]+|[\s,;:·\-]+$/g, '').trim();
+    if (!t) return;
+    if (lang === 'ko' && !/[가-힣]/.test(t)) return;
+    if (lang === 'en' && !/[A-Za-z]{2,}/.test(t)) return;
+    const last = out[out.length - 1];
+    if (last && last.lang === lang) last.text += ', ' + t; else out.push({text: t, lang});
+  });
+  return out;
+}
+const wordLines = w => [{text: cleanWord(w.w), lang: 'en'}];
+const meaningLines = w => segs(w.m);
+
+/* ---------- speech ---------- */
+const synth = window.speechSynthesis || null;
+let voices = [];
+function loadVoices() { try { voices = synth ? synth.getVoices() : []; } catch (e) { voices = []; } }
+if (synth) { loadVoices(); try { synth.addEventListener('voiceschanged', () => { loadVoices(); fillVoices(); renderEngine(); }); } catch (e) {} }
+function vscore(v) {
+  const n = v.name || ''; let k = 0;
+  if (/natural|neural/i.test(n)) k += 6;
+  if (/online/i.test(n)) k += 3;
+  if (/google/i.test(n)) k += 3;
+  if (/premium|enhanced|siri/i.test(n)) k += 3;
+  if (!v.localService) k += 1;
+  if (/espeak|compact/i.test(n)) k -= 4;
+  return k;
+}
+function voicesFor(base) {
+  const pref = base === 'en' ? ['en-us', 'en-gb'] : ['ko-kr'];
+  const r = l => { const i = pref.indexOf(l); return i < 0 ? 9 : i; };
+  return voices.filter(v => (v.lang || '').replace('_', '-').toLowerCase().startsWith(base))
+    .sort((a, b) => vscore(b) - vscore(a) || r((a.lang || '').toLowerCase().replace('_', '-')) - r((b.lang || '').toLowerCase().replace('_', '-')));
+}
+function pickVoice(lang) {
+  const base = lang.slice(0, 2); const l = voicesFor(base); const want = base === 'en' ? S.vEn : S.vKo;
+  return l.find(v => v.voiceURI === want) || l[0] || null;
+}
+function fillVoices() {
+  [['vEn', 'en'], ['vKo', 'ko']].forEach(([id, base]) => {
+    const sel = $(id); const l = voicesFor(base); const want = base === 'en' ? S.vEn : S.vKo;
+    sel.textContent = '';
+    if (!l.length) { sel.appendChild(el('option', '', voices.length ? '이 기기에 없음' : '음성 목록을 불러오는 중…')); sel.disabled = true; return; }
+    sel.disabled = false;
+    const a = el('option', '', '자동: ' + l[0].name + (vscore(l[0]) >= 5 ? ' ★' : '')); a.value = ''; sel.appendChild(a);
+    l.forEach(v => { const o = el('option', '', v.name + (vscore(v) >= 5 ? ' ★' : '') + ' (' + v.lang + ')'); o.value = v.voiceURI; sel.appendChild(o); });
+    sel.value = l.some(v => v.voiceURI === want) ? want : '';
+  });
+}
+function hasKo() { return voices.some(v => (v.lang || '').toLowerCase().startsWith('ko')); }
+function engine() {
+  if (S.engine === 'st' && stOK) return 'st';
+  if (synth) return 'device';
+  return stOK ? 'st' : 'none';
+}
+function setNote(t) { const n = $('note'); n.textContent = t; n.hidden = !t; }
+function stopAll() {
+  stStop();
+  try { if (synth) synth.cancel(); } catch (e) {}
+}
+/* ---------- Supertonic 3 on this device ---------- */
+const ST = {w: null, ready: false, loading: null, seq: 0, pend: new Map(), cache: new Map(), ctx: null, src: null, done: null, got: 0, total: 0};
+const stOK = typeof Worker === 'function' && typeof WebAssembly === 'object';
+function stStatus(t) { const n = $('stStat'); n.textContent = t; n.hidden = !t; if (engine() === 'st' && (t || /내장 음성/.test($('note').textContent))) setNote(t); }
+function stLoad() {
+  if (ST.loading) return ST.loading;
+  ST.loading = new Promise((res, rej) => {
+    let w;
+    try { w = new Worker('st/worker.js', {type: 'module'}); } catch (e) { rej(e); return; }
+    ST.w = w;
+    w.onerror = e => { e.preventDefault && e.preventDefault(); rej(new Error((e && e.message) || '음성 작업자를 시작하지 못했습니다')); };
+    w.onmessage = e => {
+      const m = e.data || {};
+      if (m.type === 'progress') { ST.got = m.got; ST.total = m.total; stStatus('내장 음성 모델 내려받는 중… ' + Math.min(100, Math.floor(m.got / m.total * 100)) + '% (처음 한 번만, 약 150MB)'); }
+      else if (m.type === 'stage') { if (m.why) { ST.got = 0; stStatus(m.text); } else if (ST.got >= ST.total) stStatus('내장 음성 준비 중…'); }
+      else if (m.type === 'ready') { ST.ready = true; stStatus(''); res(); }
+      else if (m.type === 'loaderror') rej(new Error(m.message));
+      else if (m.type === 'audio' || m.type === 'error' || m.type === 'dropped') {
+        const p = ST.pend.get(m.id); if (!p) return; ST.pend.delete(m.id);
+        if (m.type === 'audio') p.res({pcm: m.pcm, sr: m.sr});
+        else p.rej(Object.assign(new Error(m.message || m.type), {dropped: m.type === 'dropped'}));
+      }
+    };
+    w.postMessage({type: 'load'});
+  });
+  ST.loading.catch(err => {
+    ST.loading = null; ST.ready = false;
+    try { if (ST.w) ST.w.terminate(); } catch (e) {}
+    ST.w = null; ST.pend.forEach(p => p.rej(err)); ST.pend.clear(); ST.cache.clear();
+    stStatus('내장 음성을 불러오지 못했습니다 (' + err.message + '). 다른 음성을 골라 주세요.');
+  });
+  return ST.loading;
+}
+const stKey = l => [S.stVoice, S.stSteps, S.rate, l.lang, l.text].join('|');
+function stGet(l) {
+  const k = stKey(l);
+  if (ST.cache.has(k)) { const v = ST.cache.get(k); ST.cache.delete(k); ST.cache.set(k, v); return v; }
+  const p = stLoad().then(() => new Promise((res, rej) => {
+    const id = ++ST.seq; ST.pend.set(id, {res, rej});
+    ST.w.postMessage({type: 'synth', id, text: l.text, lang: l.lang, voice: S.stVoice | 0, steps: S.stSteps | 0 || 5, speed: 1.05 * S.rate});
+  }));
+  p.catch(() => { if (ST.cache.get(k) === p) ST.cache.delete(k); });
+  ST.cache.set(k, p);
+  while (ST.cache.size > 60) ST.cache.delete(ST.cache.keys().next().value);
+  return p;
+}
+function stPrefetch(lines) { if (engine() === 'st') lines.forEach(l => stGet(l).catch(() => {})); }
+function stClear() { if (ST.w) ST.w.postMessage({type: 'clear'}); }
+function ensureAudio() {
+  try {
+    if (!ST.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (C) ST.ctx = new C(); }
+    if (ST.ctx && ST.ctx.state === 'suspended') ST.ctx.resume().catch(() => {});
+  } catch (e) {}
+}
+function stStop() {
+  const s = ST.src; ST.src = null;
+  if (s) { try { s.onended = null; s.stop(); } catch (e) {} }
+  if (ST.done) { const d = ST.done; ST.done = null; d(); }
+}
+function playPCM(a) {
+  return new Promise(res => {
+    ensureAudio(); const c = ST.ctx; if (!c) { res(); return; }
+    stStop();
+    const b = c.createBuffer(1, a.pcm.length, a.sr); b.copyToChannel(a.pcm, 0);
+    const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination);
+    ST.src = s; ST.done = res;
+    s.onended = () => { if (ST.src === s) { ST.src = null; ST.done = null; } res(); };
+    s.start();
+  });
+}
+async function stSay(lines, my) {
+  stPrefetch(lines);
+  for (let i = 0, tries = 0; i < lines.length; i++) {
+    let a;
+    try { a = await stGet(lines[i]); }
+    catch (e) { if (my !== runId) return; if (e.dropped && tries++ < 3) { i--; continue; } throw e; }
+    if (my !== runId) return;
+    await playPCM(a);
+    if (my !== runId) return;
+    if (i < lines.length - 1) await wait(120);
+  }
+}
+function fillStVoices() {
+  const sel = $('stV'); if (sel.options.length) return;
+  for (let i = 0; i < 10; i++) { const o = el('option', '', '목소리 ' + (i + 1)); o.value = String(i); sel.appendChild(o); }
+  sel.value = String(S.stVoice | 0);
+}
+
+async function deviceSay(lines, my) {
+  if (!synth) return;
+  for (const l of lines) {
+    if (my !== runId) return;
+    await new Promise(res => {
+      let done = false; const fin = () => { if (!done) { done = true; res(); } };
+      try {
+        const u = new SpeechSynthesisUtterance(l.text);
+        u.lang = l.lang === 'en' ? 'en-US' : 'ko-KR';
+        const v = pickVoice(u.lang); if (v) { u.voice = v; u.lang = v.lang; }
+        u.rate = S.rate; u.onend = fin; u.onerror = fin;
+        synth.speak(u);
+      } catch (e) { fin(); }
+      setTimeout(fin, 3000 + l.text.length * 220 / S.rate);
+    });
+  }
+}
+async function say(lines, my) {
+  if (!lines.length || my !== runId) return;
+  const e = engine();
+  if (e === 'st') {
+    try { if (synth) synth.cancel(); } catch (x) {}
+    if (!ST.ready && !ST.total) setNote('내장 음성을 준비하고 있습니다…');
+    try { await stSay(lines, my); }
+    catch (x) {
+      if (my !== runId) return;
+      setNote('내장 음성으로 읽지 못했습니다 (' + ((x && x.message) || '오류') + '). 설정에서 다른 음성을 고를 수 있습니다.');
+      if (playing) pause();
+    }
+    return;
+  }
+  if (e === 'device') { stStop(); await deviceSay(lines, my); }
+}
+function speak(lines) { interacted = true; ensureAudio(); stClear(); const my = ++runId; if (playing) { playing = false; updatePlay(); relWake(); } if (engine() === 'device') stopAll(); say(lines, my); }
+
+/* ---------- word list from a published sheet or a CSV file ---------- */
+const DK = 'saussure-vocab-data';
+let srcUrl = '', stamp = 0;
+function toCsvUrl(raw) {
+  let u; try { u = new URL(String(raw).trim()); } catch (e) { return null; }
+  if (!/^https?:$/.test(u.protocol)) return null;
+  if (!/(^|\.)google\.com$/.test(u.hostname)) return u.href;
+  const m = u.pathname.match(/\/spreadsheets\/d\/(e\/)?([^/]+)/); if (!m) return null;
+  const gid = u.searchParams.get('gid') || (u.hash.match(/gid=(\d+)/) || [])[1];
+  if (m[1]) {
+    const p = new URL('https://docs.google.com/spreadsheets/d/e/' + m[2] + '/pub');
+    if (gid) { p.searchParams.set('gid', gid); p.searchParams.set('single', 'true'); }
+    p.searchParams.set('output', 'csv');
+    return p.href;
+  }
+  const g = new URL('https://docs.google.com/spreadsheets/d/' + m[2] + '/gviz/tq');
+  g.searchParams.set('tqx', 'out:csv');
+  if (gid) g.searchParams.set('gid', gid); else g.searchParams.set('sheet', '어휘장');
+  return g.href;
+}
+function parseCSV(t) {
+  t = t.replace(/^\uFEFF/, '');
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+const COLS = {w: /^(어휘|단어|영단어|word|vocab)/i, st: /^(상태|status)/i, pos: /^(품사|pos\b|part of speech)/i, m: /(뜻|의미|meaning|definition)/i, syn: /^(유의어|동의어|synonym)/i, ant: /^(반의어|antonym)/i, ex: /^(예문|example)/i};
+function toWords(rows) {
+  let start = 0, map = null;
+  for (let r = 0; r < Math.min(5, rows.length); r++) {
+    const m = {};
+    rows[r].forEach((h, i) => { const s2 = String(h).trim(); for (const k in COLS) if (m[k] == null && COLS[k].test(s2)) m[k] = i; });
+    if (m.w != null && m.m != null) { map = m; start = r + 1; break; }
+  }
+  if (!map) map = {w: 0, st: 1, pos: 3, m: 4, syn: 6, ant: 7, ex: 8};
+  const out = [];
+  for (let r = start; r < rows.length; r++) {
+    const row = rows[r]; const g = k => map[k] == null ? '' : String(row[map[k]] || '').trim();
+    const w = g('w'); if (!w) continue;
+    out.push({row: r + 1, w, st: g('st'), pos: g('pos'), m: g('m'), syn: g('syn'), ant: g('ant'), ex: g('ex')});
+  }
+  return out;
+}
+function saveData(url, words) { try { localStorage.setItem(DK, JSON.stringify({url, words, t: Date.now()})); } catch (e) {} }
+function loadSaved() { try { return JSON.parse(localStorage.getItem(DK) || 'null'); } catch (e) { return null; } }
+function renderSrc() {
+  $('srcLabel').textContent = !srcUrl ? '연결 안 됨' : srcUrl.startsWith('file:') ? 'CSV 파일 · ' + srcUrl.slice(5) : 'Google 시트에 연결됨';
+}
+function showSetup(err) {
+  $('setup').hidden = false;
+  if (srcUrl && !srcUrl.startsWith('file:')) $('src').value = srcUrl;
+  const e = $('srcErr'); e.textContent = err || ''; e.hidden = !err;
+}
+function setWords(words, t) {
+  stamp = t || Date.now();
+  $('setup').hidden = true; hideMsg();
+  const nsig = JSON.stringify(words);
+  if (nsig === sig) { updateMeta(); return; }
+  sig = nsig; all = words; render();
+}
+async function fetchSheet(url, quiet) {
+  const csv = toCsvUrl(url);
+  if (!csv) { showSetup('링크 형식을 알아보지 못했습니다. Google 시트의 "웹에 게시" 링크를 붙여 넣어 주세요.'); return false; }
+  const r = $('refresh'); r.classList.add('spin');
+  if (!quiet) showMsg('단어장을 불러오고 있습니다…');
+  try {
+    const res = await fetch(csv, {cache: 'no-store'});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    if (/^\s*<(!doctype|html)/i.test(text)) throw new Error('html');
+    const words = toWords(parseCSV(text));
+    if (!words.length) throw new Error('empty');
+    srcUrl = url; saveData(url, words); renderSrc(); setWords(words, Date.now());
+    return true;
+  } catch (e) {
+    const m = e && e.message;
+    const why = m === 'html' ? '시트가 웹에 게시되지 않았거나 공개되어 있지 않습니다.'
+      : m === 'empty' ? '단어를 찾지 못했습니다. 단어가 있는 시트를 골라 CSV로 게시했는지 확인해 주세요.'
+      : '불러오지 못했습니다 (' + (m || '네트워크 오류') + '). 링크와 인터넷 연결을 확인해 주세요.';
+    if (quiet && all.length) showWarn('새로 불러오지 못해 지난 내용을 보여 드립니다. ' + why);
+    else { hideMsg(); showSetup(why); }
+    return false;
+  } finally { r.classList.remove('spin'); }
+}
+async function openFile(file) {
+  try {
+    const words = toWords(parseCSV(await file.text()));
+    if (!words.length) { showSetup('파일에서 단어를 찾지 못했습니다.'); return; }
+    srcUrl = 'file:' + file.name; saveData(srcUrl, words); renderSrc(); setWords(words, Date.now());
+  } catch (e) { showSetup('파일을 읽지 못했습니다.'); }
+}
+
+/* ---------- list, chips ---------- */
+function applyList() {
+  const off = new Set(S.off);
+  let l = all.filter(w => !off.has(w.st || '(없음)'));
+  if (S.order === 'shuffle') l = l.map(w => [fnv(S.seed + '|' + w.w), w]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  list = l;
+  const k = S.key; const j = list.findIndex(w => keyOf(w) === k);
+  idx = j >= 0 ? j : Math.min(idx, Math.max(0, list.length - 1));
+}
+function renderChips() {
+  const cnt = {}; all.forEach(w => { const s = w.st || '(없음)'; cnt[s] = (cnt[s] || 0) + 1; });
+  const keys = Object.keys(cnt).sort((a, b) => (STORD.indexOf(a) + 99) % 99 - (STORD.indexOf(b) + 99) % 99 || a.localeCompare(b));
+  const box = $('chips'); box.textContent = '';
+  keys.forEach(s => {
+    const b = el('button', 'chip'); b.style.setProperty('--c', STC[s] || '#999');
+    b.setAttribute('aria-pressed', String(!S.off.includes(s)));
+    b.append(document.createTextNode(s + ' '), el('b', '', String(cnt[s])));
+    b.addEventListener('click', () => {
+      S.off = S.off.includes(s) ? S.off.filter(x => x !== s) : S.off.concat(s);
+      save(); pause(); render();
+    });
+    box.appendChild(b);
+  });
+  box.hidden = keys.length < 2;
+}
+function updateMeta() {
+  const n = all.length;
+  $('meta').textContent = n ? '단어 ' + n + '개 · ' + ago(stamp || Date.now()) + ' 불러옴' : (srcUrl ? '단어가 없습니다' : '단어장을 연결해 주세요');
+}
+
+/* ---------- cards ---------- */
+function makeCard(w, i, n) {
+  const c = el('article', 'card'); c.dataset.i = i;
+  const top = el('div', 'ctop');
+  if (w.st) { const p = el('span', 'pill', w.st); p.style.setProperty('--c', STC[w.st] || '#ccc'); top.appendChild(p); }
+  if (w.pos) top.appendChild(el('span', 'pos', w.pos));
+  top.appendChild(el('span', 'cnt', (i + 1) + ' / ' + n));
+  const b = el('button', 'spk'); b.type = 'button'; b.setAttribute('aria-label', '읽기'); b.innerHTML = ICON_SPK;
+  top.appendChild(b);
+  c.appendChild(top);
+  c.appendChild(el('h2', 'word', w.w));
+  c.appendChild(el('div', 'hint', '탭해서 뜻 보기'));
+  const back = el('div', 'back');
+  back.appendChild(el('p', 'mean', w.m || '(뜻 없음)'));
+  const dl = el('dl');
+  [['유의어', w.syn, ''], ['반의어', w.ant, ''], ['예문', w.ex, ' ex']].forEach(([t, v, x]) => {
+    if (!v) return; const r = el('div', 'rw' + x); r.append(el('dt', '', t), el('dd', '', v)); dl.appendChild(r);
+  });
+  back.appendChild(dl); c.appendChild(back);
+  return c;
+}
+function render() {
+  renderChips(); applyList(); updateMeta();
+  const empty = !list.length;
+  if (empty && all.length) showMsg('고른 상태에 해당하는 단어가 없습니다. 위에서 상태를 다시 켜 주세요.');
+  else if (empty && sig) showMsg('단어장에 단어가 없습니다.');
+  $('cardView').hidden = S.mode !== 'card' || empty;
+  $('autoView').hidden = S.mode !== 'auto' || empty;
+  if (empty) return;
+  if (!$('msg').classList.contains('err')) hideMsg();
+  if (S.mode === 'card') renderDeck(); else fillNow(false);
+}
+function renderDeck() {
+  const d = $('deck'); d.textContent = '';
+  const f = document.createDocumentFragment(); const n = list.length;
+  list.forEach((w, i) => f.appendChild(makeCard(w, i, n)));
+  d.appendChild(f);
+  requestAnimationFrame(() => goCard(idx, false));
+}
+function goCard(i, smooth) {
+  const d = $('deck'); if (!list.length) return;
+  i = Math.max(0, Math.min(list.length - 1, i));
+  const c = d.children[i]; if (!c) return;
+  if (!smooth) { quietUntil = Date.now() + 500; idx = i; updatePos(); }
+  d.scrollTo({left: c.offsetLeft, behavior: smooth ? 'smooth' : 'auto'});
+}
+function updatePos() {
+  $('pos').textContent = list.length ? (idx + 1) + ' / ' + list.length : '0 / 0';
+  S.key = keyOf(list[idx]); save();
+}
+let settleT = 0;
+function settle() {
+  const d = $('deck'); const step = d.clientWidth + 12; if (!step) return;
+  const i = Math.max(0, Math.min(list.length - 1, Math.round(d.scrollLeft / step)));
+  if (i === idx && Date.now() < quietUntil) return;
+  const changed = i !== idx; idx = i; updatePos();
+  if (changed && S.auto && interacted && Date.now() > quietUntil) speak(wordLines(list[idx]));
+  if (changed) { const nx = list[idx + 1]; stPrefetch(meaningLines(list[idx]).concat(nx ? wordLines(nx) : [])); }
+}
+
+/* ---------- auto play ---------- */
+function fillNow(open) {
+  if (!list.length) return;
+  const c = makeCard(list[idx], idx, list.length); c.id = 'now'; c.classList.add('solo'); if (open) c.classList.add('open');
+  $('now').replaceWith(c);
+  $('prog').style.width = ((idx + 1) / list.length * 100) + '%';
+  $('aPos').textContent = (idx + 1) + ' / ' + list.length + (playing ? ' · 재생 중' : '');
+  S.key = keyOf(list[idx]); save();
+}
+function updatePlay() { const b = $('play'); b.innerHTML = playing ? ICON_PAUSE : ICON_PLAY; b.setAttribute('aria-label', playing ? '일시정지' : '재생'); const p = $('aPos'); if (list.length) p.textContent = (idx + 1) + ' / ' + list.length + (playing ? ' · 재생 중' : ''); }
+async function reqWake() { try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) { wake = null; } }
+function relWake() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
+async function loop() {
+  const my = ++runId; stopAll();
+  while (playing && my === runId && list.length) {
+    const w = list[idx]; fillNow(false);
+    const nx = list[(idx + 1) % list.length];
+    stPrefetch(wordLines(w).concat(meaningLines(w), wordLines(nx), meaningLines(nx)));
+    await say(wordLines(w), my); if (my !== runId) return;
+    await wait(S.gap1 * 1000); if (my !== runId) return;
+    fillNow(true);
+    await say(meaningLines(w), my); if (my !== runId) return;
+    await wait(S.gap2 * 1000); if (my !== runId) return;
+    idx = (idx + 1) % list.length;
+  }
+}
+function play() { if (engine() === 'none') { showWarn('이 기기에서는 음성을 쓸 수 없습니다.'); return; } interacted = true; ensureAudio(); playing = true; setNote(''); updatePlay(); reqWake(); loop(); }
+function pause() { playing = false; runId++; stopAll(); stClear(); updatePlay(); relWake(); }
+function step(dlt) { if (!list.length) return; stClear(); idx = (idx + dlt + list.length) % list.length; if (playing) loop(); else fillNow(false); }
+
+/* ---------- messages ---------- */
+function showMsg(t, err) {
+  const m = $('msg'); m.hidden = false; m.className = 'msg' + (err ? ' err' : ''); m.textContent = t;
+}
+function showWarn(t) { showMsg(t, true); }
+function hideMsg() { $('msg').hidden = true; }
+/* ---------- settings ---------- */
+function renderEngine() {
+  const e = engine();
+  $('eD').hidden = !synth;
+  $('eS').disabled = !stOK;
+  $('eS').setAttribute('aria-pressed', String(e === 'st'));
+  $('stbox').hidden = e !== 'st';
+  $('eD').setAttribute('aria-pressed', String(e === 'device'));
+  $('vbox').hidden = e !== 'device';
+  const n = $('engNote');
+  if (e === 'none') { n.hidden = false; n.textContent = '이 화면에서는 음성을 쓸 수 없습니다. 뜻만 보여 드립니다.'; }
+  else if (e === 'device' && voices.length && !hasKo()) { n.hidden = false; n.textContent = '이 기기에는 한국어 음성이 없어 기기 음성으로는 한글 뜻을 읽지 못합니다. 내장 고품질 음성을 쓰세요.'; }
+  else if (e === 'device') { n.hidden = true; }
+  else n.hidden = true;
+}
+function renderSettings() {
+  $('rate').value = S.rate; $('rateV').textContent = Number(S.rate).toFixed(1) + '×';
+  $('oS').setAttribute('aria-pressed', String(S.order !== 'shuffle'));
+  $('oR').setAttribute('aria-pressed', String(S.order === 'shuffle'));
+  $('reshuf').hidden = S.order !== 'shuffle';
+  $('autoSpk').checked = !!S.auto;
+  $('gap1').value = String(S.gap1); $('gap2').value = String(S.gap2);
+  fillStVoices(); $('stV').value = String(S.stVoice | 0); $('stQ').value = String(S.stSteps || 5);
+  $('mCard').setAttribute('aria-pressed', String(S.mode === 'card'));
+  $('mAuto').setAttribute('aria-pressed', String(S.mode === 'auto'));
+  renderEngine();
+}
+function setMode(m) { pause(); S.mode = m; save(); renderSettings(); render(); }
+
+function refresh() {
+  if (srcUrl && !srcUrl.startsWith('file:')) fetchSheet(srcUrl, true);
+  else showSetup();
+}
+
+/* ---------- events ---------- */
+$('mCard').addEventListener('click', () => setMode('card'));
+$('mAuto').addEventListener('click', () => setMode('auto'));
+$('gear').addEventListener('click', () => { const s = $('set'); s.hidden = !s.hidden; if (!s.hidden) { loadVoices(); fillVoices(); renderEngine(); } $('gear').setAttribute('aria-expanded', String(!s.hidden)); });
+$('refresh').addEventListener('click', refresh);
+$('chgSrc').addEventListener('click', () => { showSetup(); $('src').focus(); });
+$('srcForm').addEventListener('submit', e => { e.preventDefault(); const v = $('src').value.trim(); if (v) fetchSheet(v, false); else showSetup('링크를 붙여 넣어 주세요.'); });
+$('csvFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) openFile(f); e.target.value = ''; });
+$('eD').addEventListener('click', () => { S.engine = 'device'; save(); renderEngine(); });
+$('eS').addEventListener('click', () => { S.engine = 'st'; save(); fillStVoices(); renderEngine(); stLoad().catch(() => {}); });
+$('stV').addEventListener('change', e => { S.stVoice = +e.target.value; save(); });
+$('stQ').addEventListener('change', e => { S.stSteps = +e.target.value; save(); });
+$('tS').addEventListener('click', () => { interacted = true; ensureAudio(); if (playing) pause(); stClear(); const my = ++runId; stopAll(); stSay([{text: 'Ephemeral. Lasting for a very short time.', lang: 'en'}, {text: '덧없는, 아주 잠깐 동안의', lang: 'ko'}], my).catch(x => { if (my === runId) stStatus('미리 듣기를 하지 못했습니다 (' + ((x && x.message) || '오류') + ').'); }); });
+$('rate').addEventListener('input', e => { S.rate = +e.target.value; save(); $('rateV').textContent = S.rate.toFixed(1) + '×'; });
+$('oS').addEventListener('click', () => { S.order = 'sheet'; save(); renderSettings(); pause(); render(); });
+$('oR').addEventListener('click', () => { S.order = 'shuffle'; save(); renderSettings(); pause(); render(); });
+$('reshuf').addEventListener('click', () => { S.seed = (Math.random() * 1e9) | 0; S.key = ''; idx = 0; save(); pause(); render(); });
+$('vEn').addEventListener('change', e => { S.vEn = e.target.value; save(); });
+$('vKo').addEventListener('change', e => { S.vKo = e.target.value; save(); });
+$('tEn').addEventListener('click', () => { interacted = true; const my = ++runId; if (playing) pause(); stopAll(); deviceSay([{text: 'Ephemeral. Lasting for a very short time.', lang: 'en'}], my); });
+$('tKo').addEventListener('click', () => { interacted = true; const my = ++runId; if (playing) pause(); stopAll(); deviceSay([{text: '덧없는, 아주 잠깐 동안의', lang: 'ko'}], my); });
+$('autoSpk').addEventListener('change', e => { S.auto = e.target.checked; save(); });
+$('gap1').addEventListener('change', e => { S.gap1 = +e.target.value; save(); });
+$('gap2').addEventListener('change', e => { S.gap2 = +e.target.value; save(); });
+
+$('deck').addEventListener('scroll', () => { clearTimeout(settleT); settleT = setTimeout(settle, 140); }, {passive: true});
+$('deck').addEventListener('click', e => {
+  interacted = true;
+  const c = e.target.closest('.card'); if (!c) return;
+  const i = +c.dataset.i;
+  if (e.target.closest('.spk')) { const w = list[i]; speak(c.classList.contains('open') ? wordLines(w).concat(meaningLines(w)) : wordLines(w)); return; }
+  if (i !== idx) { goCard(i, true); return; }
+  if (c.classList.toggle('open')) speak(meaningLines(list[i])); else { runId++; stopAll(); }
+});
+$('prev').addEventListener('click', () => { interacted = true; goCard(idx - 1, true); });
+$('next').addEventListener('click', () => { interacted = true; goCard(idx + 1, true); });
+
+$('autoView').addEventListener('click', e => {
+  const c = e.target.closest('#now'); if (!c) return;
+  interacted = true;
+  if (e.target.closest('.spk')) { const w = list[idx]; speak(wordLines(w).concat(meaningLines(w))); fillNow(true); return; }
+  c.classList.toggle('open');
+});
+$('play').addEventListener('click', () => playing ? pause() : play());
+$('aPrev').addEventListener('click', () => step(-1));
+$('aNext').addEventListener('click', () => step(1));
+
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,select,textarea')) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    const d = e.key === 'ArrowRight' ? 1 : -1; interacted = true;
+    if (S.mode === 'card') goCard(idx + d, true); else step(d);
+    e.preventDefault();
+  } else if (e.key === ' ' && S.mode === 'auto') { playing ? pause() : play(); e.preventDefault(); }
+});
+addEventListener('resize', () => { if (S.mode === 'card' && list.length) goCard(idx, false); });
+setInterval(() => { if (all.length) updateMeta(); }, 60000);
+
+/* ---------- start ---------- */
+updatePlay(); fillVoices(); renderSettings();
+if (S.engine === 'st' && stOK) stLoad().catch(() => {});
+const qs = new URLSearchParams(location.search).get('sheet');
+const saved = loadSaved();
+if (saved && Array.isArray(saved.words) && saved.words.length) {
+  srcUrl = saved.url || ''; renderSrc(); setWords(saved.words, saved.t);
+  if (qs && qs !== srcUrl) fetchSheet(qs, true);
+  else if (srcUrl && !srcUrl.startsWith('file:')) fetchSheet(srcUrl, true);
+} else if (qs) { renderSrc(); fetchSheet(qs, false); }
+else { renderSrc(); updateMeta(); showSetup(); }
+}
+</script>
+</body>
+</html>
