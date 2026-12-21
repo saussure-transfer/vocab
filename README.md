@@ -1,4 +1,4 @@
-# 단어 듣기 (vocab)
+# Saussure Vocab
 
 Google 시트에 정리한 영어 단어장을 불러와서, 카드로 넘기며 뜻을 확인하거나 자동 재생으로 들을 수 있는 웹앱입니다. 단어는 영어 음성으로, 뜻은 한국어 음성으로 읽어 줍니다. 서버 없이 브라우저만으로 돌아갑니다.
 
@@ -57,6 +57,7 @@ Google 시트에 정리한 영어 단어장을 불러와서, 카드로 넘기며
 ```
 index.html      앱 전체 (화면, CSV 불러오기, 카드·자동 재생, 기기 음성)
 st/worker.js    내장 고품질 음성 (모델 내려받기·검사·합성, Web Worker)
+favicon.svg     탭 아이콘 (favicon-32.png는 SVG를 못 쓰는 브라우저용, apple-touch-icon.png는 iPhone 홈 화면용)
 ```
 
 외부에서 불러오는 것:
