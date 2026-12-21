@@ -154,18 +154,20 @@ h1{margin:0;font-size:calc(13px*var(--s));font-weight:600;letter-spacing:.02em}
 .deck>.card{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
 
 /* the card is the one bright thing on the canvas */
-.card{position:relative;aspect-ratio:3/4;display:flex;flex-direction:column;padding:calc(16px*var(--s)) calc(18px*var(--s)) calc(20px*var(--s));border-radius:var(--r);background:var(--cbg);color:var(--cink);color-scheme:var(--cscheme);box-shadow:0 0 0 1px var(--cardline);overflow-y:auto;cursor:pointer;scrollbar-width:thin;-webkit-tap-highlight-color:transparent}
+.card{position:relative;aspect-ratio:3/4;display:flex;flex-direction:column;padding:calc(18px*var(--s)) calc(18px*var(--s)) calc(20px*var(--s));border-radius:var(--r);background:var(--cbg);color:var(--cink);color-scheme:var(--cscheme);box-shadow:0 0 0 1px var(--cardline);overflow-y:auto;cursor:pointer;scrollbar-width:thin;-webkit-tap-highlight-color:transparent}
 /* phones: the card takes what is left under the two top panels (120px with their gaps) down to the 6px bottom edge;
    its bottom padding keeps the word and the text above the move bar (24px up + the bar + 8px) */
 @media (max-width:899px){.card{aspect-ratio:auto;height:max(140px,calc(100vh - 126px));height:max(140px,calc(100dvh - 126px));padding-bottom:calc(32px + var(--bb) + 2*var(--bp) + 2px)}}
 /* phones without status tabs (one status only): the 52px of that panel and its gap go to the card */
 @media (max-width:899px){.shell:has(.lp:not(.open)>#chips[hidden]) .card{height:max(140px,calc(100dvh - 74px))}}
 @media (min-width:900px){.card{aspect-ratio:auto;height:var(--ch)}}
-.ctop{display:flex;align-items:center;gap:calc(12px*var(--s));font-size:calc(12px*var(--s));color:var(--csub)}
+/* the dot sits as far from the top as from the left, and the speaker as far from the top as from the right:
+   the row aligns to the top and the part of speech takes the dot's 16px line, so the two stay centered on each other */
+.ctop{display:flex;align-items:flex-start;gap:calc(12px*var(--s));font-size:calc(12px*var(--s));color:var(--csub)}
 /* status: a colored dot only, like the word list; the name is in the tooltip and for screen readers.
    It is more than 16px on wide screens, where an 8px radius would square it off, so it stays a circle */
 .sdot{flex:none;width:calc(16px*var(--s));height:calc(16px*var(--s));border-radius:50%;background:var(--c);box-shadow:0 0 0 1px var(--cring)}
-.pos{font:calc(24px*var(--s))/1.2 var(--sans)}
+.pos{font:calc(24px*var(--s))/calc(16px*var(--s)) var(--sans)}
 .cnt{display:none}
 .spk{flex:none;margin-left:auto;width:calc(40px*var(--s));height:calc(40px*var(--s));border:0;border-radius:var(--r);background:var(--cspk);color:var(--cspkink);display:grid;place-items:center}
 .card :focus-visible{outline-color:var(--cink)}
