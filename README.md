@@ -58,7 +58,7 @@ st/worker.js    내장 고품질 음성 (모델 내려받기·검사·합성, We
 
 외부에서 불러오는 것:
 
-- 글꼴: Pretendard (한글), IBM Plex Sans·Sofia Sans Condensed (영문, Google Fonts)
+- 글꼴: Pretendard (한글·영문·숫자 모두, jsDelivr CDN)
 - ONNX Runtime Web 1.31.1 (jsDelivr)
 - Supertonic 3 int8 모델: npm `@3sln/donki-lle-voice-multi`, `-2`, `-3` 0.1.1 (jsDelivr), 대체 경로 Hugging Face `Supertone/supertonic-3`
 
