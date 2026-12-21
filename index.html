@@ -2,196 +2,307 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>단어 듣기</title>
 <meta name="description" content="Google 시트 단어장을 불러와 카드로 넘기며 뜻을 확인하고, 단어는 영어로 뜻은 한국어로 읽어 주는 단어 암기 앱입니다.">
 <meta property="og:title" content="단어 듣기">
 <meta property="og:description" content="내 Google 시트 단어장을 카드와 자동 재생으로 듣는 단어 암기 앱">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#2340d8">
+<meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1013);--ink:light-dark(#16171a,#eef0f4);--mute:light-dark(#5f636b,#a0a5af);--line:light-dark(#e2e5ea,#2a2d35);--soft:light-dark(#f2f4f8,#1a1c22);--card:light-dark(#2340d8,#2a46de);--acc:#ffe14d;--accink:#16171a}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#000;--panel:#101113;--panel2:#18191c;--panel3:#232428;--line:#26282d;--ink:#ececed;--mute:#8e9198;--dim:#5e6168;--paper:#f1f0ec;--pink:#141416;
+  --sans:"IBM Plex Sans","Pretendard Variable",Pretendard,system-ui,sans-serif;
+  --mono:"IBM Plex Mono","Pretendard Variable",Pretendard,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans","Pretendard Variable",Pretendard,system-ui,sans-serif;overflow-x:clip}
-button,select,input{font:inherit;color:inherit}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button,select,input,output{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.app{max-width:640px;margin:0 auto;padding:10px 16px 28px}
+button:disabled{cursor:default;opacity:.4}
+a{color:inherit}
+svg{display:block}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- shell: one column on phones, panels around a canvas on wide screens ---------- */
+.shell{display:flex;flex-direction:column;gap:6px;padding:6px;min-height:100vh;min-height:100dvh}
+.rail{order:0}.lp{order:1}.rp{order:2}.cv{order:3}.tl{order:4}
+.panel,.rail,.lp,.rp,.tl{background:var(--panel);border-radius:10px}
+@media (min-width:900px){
+  html,body{height:100%;overflow:hidden}
+  .shell{display:grid;height:100vh;height:100dvh;grid-template-columns:52px 264px minmax(0,1fr) 304px;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"rail lp cv rp" "rail tl tl tl"}
+  .shell.noset{grid-template-columns:52px 264px minmax(0,1fr);grid-template-areas:"rail lp cv" "rail tl tl"}
+  .rail{grid-area:rail}.lp{grid-area:lp}.cv{grid-area:cv}.rp{grid-area:rp}.tl{grid-area:tl}
+}
+
+/* ---------- icon rail ---------- */
+.rail{display:flex;align-items:center;gap:4px;padding:6px}
+.logo{width:36px;height:36px;display:grid;place-items:center;flex:none}
+.logo svg{width:22px;height:22px}
+.rb{height:40px;min-width:40px;border:0;border-radius:8px;background:none;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:13px}
+.rb:hover{color:var(--ink);background:var(--panel2)}
+.rb[aria-pressed=true]{background:var(--ink);color:#000}
+.rb[aria-expanded=true]{background:var(--panel3);color:var(--ink)}
+.rb svg{width:20px;height:20px;flex:none}
+.rail .sp{flex:1}
+@media (min-width:900px){
+  .rail{flex-direction:column;padding:10px 6px}
+  .logo{margin-bottom:10px}
+  .rb{width:40px;padding:0}
+  .rb .tx{display:none}
+}
+
+/* ---------- word list panel ---------- */
+.lp{display:flex;flex-direction:column;overflow:hidden}
+.ph-h{display:flex;align-items:center;gap:4px;padding:10px 8px 8px 14px}
+.ph-h .t{flex:1}
+h1{margin:0;font-size:13px;font-weight:600;letter-spacing:.02em}
+#meta{margin:1px 0 0;font-size:12px;color:var(--mute)}
+.ib{width:34px;height:34px;flex:none;border:0;border-radius:7px;background:none;color:var(--mute);display:grid;place-items:center}
+.ib:hover,.ib[aria-expanded=true]{background:var(--panel2);color:var(--ink)}
+.ib svg{width:18px;height:18px}
+.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tabs{display:flex;gap:2px;padding:0 8px 8px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.tabs::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border:0;border-radius:6px;background:none;font-size:12px}
+.chip:hover{background:var(--panel2)}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.chip b{font:500 11px var(--mono);color:var(--mute)}
+.chip[aria-pressed=false]{color:var(--dim);text-decoration:line-through}
+.chip[aria-pressed=false]::before{opacity:.3}
+.list{position:relative;padding:6px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--panel3) transparent}
+.row{display:flex;align-items:center;gap:9px;width:100%;height:30px;padding:0 8px;border:0;border-radius:6px;background:none;color:var(--mute);text-align:left;font-size:13px;content-visibility:auto;contain-intrinsic-size:auto 30px}
+.row:hover{background:var(--panel2);color:var(--ink)}
+.row[aria-current=true]{background:var(--panel3);color:var(--ink)}
+.row i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--c)}
+.row .ix{flex:none;font:11px var(--mono);color:var(--dim)}
+.row .lw{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.row .lq{flex:none;font:11px var(--mono);color:var(--dim)}
+.mob{display:grid}
+@media (min-width:900px){
+  .tabs{flex-wrap:wrap}
+  .list{flex:1}
+  .mob{display:none}
+}
+@media (max-width:899px){
+  .list{display:none}
+  .lp.open .list{display:block;max-height:50vh;border-bottom:0}
+  .row{height:40px;contain-intrinsic-size:auto 40px}
+}
+
+/* ---------- canvas ---------- */
+.cv{--cw:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:10px 0 4px}
+@media (min-width:900px){.cv{--cw:min(100%,460px,calc((100dvh - 214px) * .75));padding:16px;overflow:auto}}
+.note,.msg{width:min(100%,520px);margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:13px}
+.msg.err{border-color:#5b2622;color:#ffb3ab}
+.stage{width:var(--cw)}
+.deck{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.deck::-webkit-scrollbar{display:none}
+.deck>.card{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
+
+/* the card is the one bright thing on the canvas */
+.card{position:relative;aspect-ratio:3/4;display:flex;flex-direction:column;padding:16px 18px 20px;border-radius:4px;background:var(--paper);color:var(--pink);overflow-y:auto;cursor:pointer;scrollbar-width:thin;-webkit-tap-highlight-color:transparent}
+@media (max-width:899px){.card{aspect-ratio:auto;height:max(240px,calc(100vh - 322px));height:max(240px,calc(100dvh - 322px))}}
+.ctop{display:flex;align-items:center;gap:8px;font-size:12px;color:#5a5c61}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border:1px solid #0000001f;border-radius:999px;color:#1d1d20;font-weight:500}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.pos{font:12px var(--mono)}
+.cnt{display:none}
+.spk{flex:none;margin-left:auto;width:40px;height:40px;border:0;border-radius:50%;background:#141416;color:#fff;display:grid;place-items:center}
+.spk svg{width:19px;height:19px}
+.word{margin:auto 0 6px;font:600 clamp(34px,9vw,54px)/1.06 var(--sans);letter-spacing:-.02em;overflow-wrap:anywhere}
+.hint{font-size:12px;color:#7a7c81}
+.back{display:none}
+.card.open .word{margin:16px 0 8px;font-size:clamp(26px,6vw,34px)}
+.card.open .hint{display:none}
+.card.open .back{display:block}
+.mean{margin:0 0 12px;font-size:17px;font-weight:500;line-height:1.55;white-space:pre-line}
+dl{margin:0}
+.rw{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid #00000017;font-size:14px}
+.rw dt{padding-top:2px;font-size:12px;color:#7a7c81}
+.rw dd{margin:0;overflow-wrap:anywhere}
+.rw.ex dd{font-style:italic}
+
+/* floating move bar under the card */
+.tbar{display:flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tb{height:36px;min-width:36px;padding:0 8px;border:0;border-radius:8px;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px}
+.tb:hover{background:var(--panel2)}
+.tb svg{width:18px;height:18px}
+#pos{min-width:96px;text-align:center;font:12px var(--mono);color:var(--mute)}
+.tbar .sep{width:1px;height:20px;margin:0 4px;background:var(--line)}
+.tb.pl{padding:0 14px 0 11px;background:var(--ink);color:#000;font-weight:600}
+.tb.pl:hover{background:#fff}
+.tb.pl svg{width:15px;height:15px}
+
+/* first-run: connect a sheet */
+.setup{width:min(100%,520px);padding:20px;border-radius:10px;background:var(--panel)}
+.setup h2{margin:0 0 10px;font-size:15px;font-weight:600}
+.setup ol{margin:0 0 14px;padding-inline-start:1.3em;color:var(--mute)}
+.setup li{margin:4px 0}
+.setup b{color:var(--ink);font-weight:500}
+.srcf{display:flex;gap:6px;flex-wrap:wrap}
+.srcf input{flex:1 1 240px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:7px;background:#000;font-size:14px}
+.srcf button{height:40px;padding:0 18px;border:0;border-radius:7px;background:var(--ink);color:#000;font-weight:600}
+.setup .err{color:#ffb3ab}
+.sm{margin:6px 0;font-size:12px;line-height:1.55;color:var(--mute)}
+.lnk{text-decoration:underline;cursor:pointer;color:var(--ink)}
+
+/* ---------- settings panel ---------- */
+.rp{padding:0 16px 14px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--panel3) transparent}
+.rp-h{display:flex;align-items:center;height:44px;font-size:13px;font-weight:600;letter-spacing:.02em}
+.prop{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:6px;padding:9px 0}
+.prop>label,.prop>.lab{font-size:13px}
+.prop .full{grid-column:1/-1}
+.v{font:12px var(--mono)}
+.lnkb{height:24px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:none;font-size:12px;color:var(--mute)}
+.lnkb:hover{color:var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:2px;border:1px solid var(--line);border-radius:7px}
+.seg button{height:30px;border:0;border-radius:5px;background:none;color:var(--mute);font-size:12px}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--panel3);color:var(--ink)}
+.seg button[hidden]+button{grid-column:1/-1}
+/* hairline slider with a tick for a thumb */
+.hr{-webkit-appearance:none;appearance:none;width:100%;height:22px;margin:0;background:none;cursor:pointer}
+.hr::-webkit-slider-runnable-track{height:1px;background:var(--line)}
+.hr::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height:12px;margin-top:-5.5px;border:0;border-radius:1px;background:var(--ink)}
+.hr::-moz-range-track{height:1px;background:var(--line)}
+.hr::-moz-range-thumb{width:3px;height:12px;border:0;border-radius:1px;background:var(--ink)}
+.hr:focus-visible{outline-offset:0}
+/* on/off switch: a square that fills, and a word */
+.sw{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 4px 0 6px;border-radius:6px;background:var(--panel2);cursor:pointer}
+.sw input{-webkit-appearance:none;appearance:none;width:14px;height:14px;margin:0;border-radius:3px;background:var(--dim);cursor:pointer}
+.sw input:checked{background:var(--ink)}
+.sw .st{width:24px;font:11px var(--mono);color:var(--mute)}
+.sw .st::before{content:"Off"}
+.sw input:checked+.st{color:var(--ink)}
+.sw input:checked+.st::before{content:"On"}
+.grp{border-top:1px solid var(--line);margin-top:6px}
+.grp+.grp{margin-top:0}
+.grp>summary{display:flex;align-items:center;justify-content:space-between;height:40px;list-style:none;font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer}
+.grp>summary::-webkit-details-marker{display:none}
+.grp>summary::after{content:"";width:6px;height:6px;margin-right:3px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:rotate(-45deg);transition:transform .15s}
+.grp[open]>summary::after{transform:rotate(45deg)}
+.grp .in{padding:0 0 8px}
+.grp .prop:first-child{padding-top:2px}
+.rp select{height:32px;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:#000;font-size:12px;max-width:100%}
+.btn{height:30px;padding:0 12px;border:1px solid var(--line);border-radius:7px;background:none;font-size:12px}
+.btn:hover{background:var(--panel2)}
+@media (max-width:899px){.rp select,.btn,.seg button{height:40px}.sw{height:36px}}
+
+/* ---------- position timeline ---------- */
+.tl{display:flex;align-items:center;gap:18px;padding:6px 24px 6px 16px}
+@media (max-width:899px){.tl{position:sticky;bottom:6px;gap:12px;padding:4px 18px 4px 12px}}
+.tln{flex:none;font:12px var(--mono);color:var(--mute)}
+.track{position:relative;flex:1;height:46px;cursor:pointer;touch-action:none}
+.labs span{position:absolute;top:3px;transform:translateX(-50%);font:11px var(--mono);color:var(--dim);white-space:nowrap}
+.labs span:first-child{transform:none}
+.labs span:last-child{transform:translateX(-100%)}
+.ticks{position:absolute;left:0;right:0;bottom:8px;height:8px;background:repeating-linear-gradient(90deg,var(--dim) 0 1px,transparent 1px 25%),repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 2.5%)}
+.ph{position:absolute;top:0;bottom:0;left:0;width:1px;background:var(--ink);pointer-events:none}
+.ph b{position:absolute;top:1px;left:0;transform:translateX(-50%);padding:0 6px;border-radius:4px;background:var(--ink);color:#000;font:500 11px/18px var(--mono)}
 </style>
 </head>
 <body>
-<div class="app">
+<div class="shell noset" id="shell">
 
-<style>
-.top{display:flex;align-items:center;gap:8px;padding:4px 0 10px}
-.ttl{flex:1}
-.ttl h1{margin:0;font:800 30px/1.05 "Sofia Sans Condensed","Pretendard Variable",Pretendard,sans-serif}
-.ttl p{margin:2px 0 0;font-size:13px;color:var(--mute)}
-.icon{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center}
-.icon svg{width:22px;height:22px}
-.icon[aria-expanded=true]{background:var(--soft)}
-.spin svg{animation:spin 1s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-</style>
-<header class="top">
-  <div class="ttl"><h1>단어 듣기</h1><p id="meta">시트에서 불러오는 중…</p></div>
-  <button id="refresh" class="icon" aria-label="단어장 새로 불러오기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
-  <button id="gear" class="icon" aria-label="설정" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
-</header>
+<nav class="rail" aria-label="보기 방식">
+  <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></span>
+  <button id="mCard" class="rb" type="button" aria-pressed="true" aria-label="카드 넘기기" title="카드 넘기기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="7" width="12" height="14" rx="1.5"/><path d="M8 3.5h10.5A1.5 1.5 0 0 1 20 5v12.5"/></svg><span class="tx">카드</span></button>
+  <button id="mAuto" class="rb" type="button" aria-pressed="false" aria-label="자동 재생" title="자동 재생"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M10.2 8.6v6.8l5.3-3.4z" fill="currentColor" stroke="none"/></svg><span class="tx">자동 재생</span></button>
+  <span class="sp"></span>
+  <button id="gear" class="rb" type="button" aria-label="설정" aria-expanded="false" aria-controls="set" title="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="tx">설정</span></button>
+</nav>
 
-<style>
-.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:14px;padding:4px;gap:4px}
-.seg button{border:0;background:none;border-radius:10px;min-height:44px;font-weight:600;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14px}
-.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
-.chip b{font-weight:600;color:var(--mute)}
-.chip[aria-pressed=false]{opacity:.45;text-decoration:line-through}
-</style>
-<div class="seg" role="group" aria-label="보기 방식">
-  <button id="mCard" aria-pressed="true">카드 넘기기</button>
-  <button id="mAuto" aria-pressed="false">자동 재생</button>
-</div>
-<div id="chips" class="chips" aria-label="상태 고르기"></div>
+<aside class="lp" id="lp" aria-label="단어 목록">
+  <div class="ph-h">
+    <div class="t"><h1>단어 듣기</h1><p id="meta">시트에서 불러오는 중…</p></div>
+    <button id="refresh" class="ib" type="button" aria-label="단어장 새로 불러오기" title="새로 불러오기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
+    <button id="listTg" class="ib mob" type="button" aria-label="단어 목록 보기" aria-expanded="false" aria-controls="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="1.8"/></svg></button>
+  </div>
+  <div id="chips" class="tabs" role="group" aria-label="상태 고르기"></div>
+  <div id="list" class="list" aria-label="단어"></div>
+</aside>
 
-<style>
-.set{background:var(--soft);border-radius:18px;padding:14px 16px;margin:8px 0 4px;display:grid;gap:14px}
-.set label,.set .lab{font-size:14px;font-weight:600}
-.set .r{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.set .seg{background:var(--bg);flex:1 1 220px}
-.set select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
-.set input[type=range]{flex:1 1 160px;accent-color:var(--card);min-height:44px}
-.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--card)}
-.set .sm{font-size:13px;color:var(--mute);margin:0}
-.set a{color:inherit}
-.vbox{display:grid;gap:12px}
-.set .grow{flex:1 1 140px}
-.vbox select{flex:1 1 180px;max-width:100%}
-.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600}
-</style>
-<section id="set" class="set" hidden>
-  <div class="r"><span class="lab">단어장</span><span id="srcLabel" class="sm grow"></span><button id="chgSrc" class="btn" type="button">바꾸기</button></div>
-  <div class="r"><span class="lab">음성</span>
-    <div class="seg" role="group" aria-label="음성 엔진"><button id="eS" aria-pressed="false">내장 고품질</button><button id="eD" aria-pressed="false">기기 음성</button></div>
+<main class="cv" id="cv">
+  <p id="note" class="note" role="status" hidden></p>
+  <div id="msg" class="msg" hidden></div>
+  <section id="setup" class="setup" hidden>
+    <h2>내 단어장 시트 연결하기</h2>
+    <ol>
+      <li>Google 시트에서 <b>파일 → 공유 → 웹에 게시</b>를 엽니다.</li>
+      <li>단어가 있는 시트(예: 어휘장)와 <b>쉼표로 구분된 값(.csv)</b>을 고르고 <b>게시</b>를 누릅니다.</li>
+      <li>나온 링크를 복사해 아래에 붙여 넣습니다.</li>
+    </ol>
+    <form id="srcForm" class="srcf"><input id="src" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv" aria-label="시트 링크"><button type="submit">불러오기</button></form>
+    <p id="srcErr" class="sm err" role="alert" hidden></p>
+    <p class="sm">CSV 파일이 있다면 <label class="lnk" for="csvFile">파일에서 열기</label><input id="csvFile" type="file" accept=".csv,text/csv" hidden></p>
+    <p class="sm">첫 줄의 열 이름으로 칸을 찾습니다: 어휘(또는 단어), 상태, 품사, 뜻, 유의어, 반의어, 예문. 웹에 게시한 시트는 링크를 아는 누구나 볼 수 있습니다. 링크와 단어 목록은 이 브라우저에만 저장됩니다.</p>
+  </section>
+  <section id="cardView" class="stage" hidden><div id="deck" class="deck" aria-label="단어 카드"></div></section>
+  <section id="autoView" class="stage" hidden><article id="now" class="card solo"></article></section>
+  <div id="pill" class="tbar" role="toolbar" aria-label="카드 이동" hidden>
+    <button id="prev" class="tb" type="button" aria-label="이전 단어" title="이전 (←)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+    <span id="pos">0 / 0</span>
+    <button id="next" class="tb" type="button" aria-label="다음 단어" title="다음 (→)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></button>
+    <span class="sep"></span>
+    <button id="play" class="tb pl" type="button" aria-label="재생"></button>
+  </div>
+</main>
+
+<aside class="rp" id="set" aria-label="설정" hidden>
+  <div class="rp-h">설정</div>
+  <div class="prop"><span class="lab">음성</span>
+    <div class="seg full" role="group" aria-label="음성 엔진"><button id="eD" type="button" aria-pressed="false">기기 음성</button><button id="eS" type="button" aria-pressed="false">내장 고품질</button></div>
   </div>
   <p id="engNote" class="sm" hidden></p>
-  <div id="stbox" class="vbox" hidden>
-    <p class="sm">Supertone이 공개한 Supertonic 3 모델로 이 기기 안에서 음성을 만들어 읽습니다. 글자가 밖으로 나가지 않습니다. 처음 한 번 약 150MB를 내려받고, 그다음부터는 이 브라우저에 저장된 것을 씁니다.</p>
-    <p id="stStat" class="sm" role="status" hidden></p>
-    <div class="r"><label for="stV">목소리</label><select id="stV"></select><button id="tS" class="btn" type="button">미리 듣기</button></div>
-    <div class="r"><label for="stQ">품질</label><select id="stQ"><option value="4">빠름</option><option value="5">보통</option><option value="8">좋음 (느림)</option></select></div>
+  <div class="prop"><span class="lab">순서</span><button id="reshuf" class="lnkb" type="button" hidden>다시 섞기</button>
+    <div class="seg full" role="group" aria-label="순서"><button id="oS" type="button" aria-pressed="true">시트 순서</button><button id="oR" type="button" aria-pressed="false">섞기</button></div>
   </div>
-  <div id="vbox" class="vbox" hidden>
-    <div class="r"><label for="vEn">영어 음성</label><select id="vEn"></select><button id="tEn" class="btn" type="button">미리 듣기</button></div>
-    <div class="r"><label for="vKo">한국어 음성</label><select id="vKo"></select><button id="tKo" class="btn" type="button">미리 듣기</button></div>
-    <p class="sm">★ 표시는 자연스러운 고품질 음성입니다. 목록은 브라우저와 기기마다 다릅니다.</p>
+  <div class="prop"><label for="rate">속도</label><output id="rateV" class="v" for="rate">1.0×</output><input id="rate" class="hr full" type="range" min="0.7" max="1.5" step="0.1" value="1"></div>
+  <div class="prop"><label for="gap1">단어 뒤 대기</label><output id="gap1V" class="v" for="gap1">1.5초</output><input id="gap1" class="hr full" type="range" min="0.5" max="5" step="0.5" value="1.5"></div>
+  <div class="prop"><label for="gap2">다음 단어 전 대기</label><output id="gap2V" class="v" for="gap2">1.0초</output><input id="gap2" class="hr full" type="range" min="0.5" max="3" step="0.5" value="1"></div>
+  <p class="sm">대기 시간은 자동 재생에서 씁니다.</p>
+  <details class="grp" open><summary>읽기</summary><div class="in">
+    <div class="prop"><label for="autoSpk">카드를 넘기면 단어 읽기</label><label class="sw"><input id="autoSpk" type="checkbox" checked><span class="st" aria-hidden="true"></span></label></div>
+    <div class="prop"><label for="rdSyn">뜻 다음에 유의어도 읽기</label><label class="sw"><input id="rdSyn" type="checkbox"><span class="st" aria-hidden="true"></span></label></div>
+    <div class="prop"><label for="rdEx">뜻 다음에 예문도 읽기</label><label class="sw"><input id="rdEx" type="checkbox"><span class="st" aria-hidden="true"></span></label></div>
+  </div></details>
+  <details class="grp"><summary>목소리</summary><div class="in">
+    <div id="stbox" hidden>
+      <p class="sm">Supertone이 공개한 Supertonic 3 모델로 이 기기 안에서 음성을 만들어 읽습니다. 글자가 밖으로 나가지 않습니다. 처음 한 번 약 150MB를 내려받고, 그다음부터는 이 브라우저에 저장된 것을 씁니다.</p>
+      <p id="stStat" class="sm" role="status" hidden></p>
+      <div class="prop"><label for="stV">목소리</label><button id="tS" class="btn" type="button">미리 듣기</button><select id="stV" class="full"></select></div>
+      <div class="prop"><label for="stQ">품질</label><span></span><select id="stQ" class="full"><option value="4">빠름</option><option value="5">보통</option><option value="8">좋음 (느림)</option></select></div>
+    </div>
+    <div id="vbox" hidden>
+      <div class="prop"><label for="vEn">영어 음성</label><button id="tEn" class="btn" type="button">미리 듣기</button><select id="vEn" class="full"></select></div>
+      <div class="prop"><label for="vKo">한국어 음성</label><button id="tKo" class="btn" type="button">미리 듣기</button><select id="vKo" class="full"></select></div>
+      <p class="sm">★ 표시는 자연스러운 고품질 음성입니다. 목록은 브라우저와 기기마다 다릅니다.</p>
+    </div>
+  </div></details>
+  <details class="grp"><summary>단어장</summary><div class="in">
+    <div class="prop"><span id="srcLabel" class="lab"></span><button id="chgSrc" class="btn" type="button">바꾸기</button></div>
+  </div></details>
+  <details class="grp"><summary>도움말</summary><div class="in">
+    <p class="sm">상태 탭으로 볼 단어를 고를 수 있습니다. 처음에는 졸업을 숨깁니다. 목록에서 단어를 누르거나 아래 막대를 눌러 원하는 단어로 바로 갈 수 있고, 키보드 ←, →로 넘기고 자동 재생에서는 스페이스로 멈춥니다.</p>
+    <p class="sm">시트를 고친 뒤 ↻를 누르면 반영되는데, 게시된 시트는 Google 쪽에 반영되기까지 몇 분 걸릴 수 있습니다. <a href="https://github.com/saussure-transfer/vocab">소스 코드</a></p>
+  </div></details>
+</aside>
+
+<footer class="tl" id="tl" hidden>
+  <span id="tlN" class="tln"></span>
+  <div id="track" class="track" role="slider" tabindex="0" aria-label="단어 위치" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1">
+    <div id="labs" class="labs" aria-hidden="true"></div>
+    <div class="ticks" aria-hidden="true"></div>
+    <div id="ph" class="ph" aria-hidden="true"><b id="phl">1</b></div>
   </div>
-  <div class="r"><label for="rate">속도 <span id="rateV">1.0×</span></label><input id="rate" type="range" min="0.7" max="1.5" step="0.1" value="1"></div>
-  <div class="r"><span class="lab">순서</span>
-    <div class="seg" role="group" aria-label="순서"><button id="oS" aria-pressed="true">시트 순서</button><button id="oR" aria-pressed="false">섞기</button></div>
-    <button id="reshuf" class="btn" hidden>다시 섞기</button>
-  </div>
-  <div class="r"><label for="autoSpk">카드를 넘기면 단어 읽기</label><input id="autoSpk" type="checkbox" checked></div>
-  <div class="r"><label for="rdSyn">뜻 다음에 유의어도 읽기</label><input id="rdSyn" type="checkbox"></div>
-  <div class="r"><label for="rdEx">뜻 다음에 예문도 읽기</label><input id="rdEx" type="checkbox"></div>
-  <div class="r"><label for="gap1">자동 재생: 단어 뒤 대기</label>
-    <select id="gap1"><option value="0.5">0.5초</option><option value="1">1초</option><option value="1.5">1.5초</option><option value="2">2초</option><option value="3">3초</option><option value="5">5초</option></select></div>
-  <div class="r"><label for="gap2">자동 재생: 다음 단어 전 대기</label>
-    <select id="gap2"><option value="0.5">0.5초</option><option value="1">1초</option><option value="2">2초</option><option value="3">3초</option></select></div>
-  <p class="sm">위의 상태 버튼으로 볼 단어를 고를 수 있습니다. 처음에는 졸업을 숨깁니다. 시트를 고친 뒤 ↻를 누르면 반영되는데, 게시된 시트는 Google 쪽에 반영되기까지 몇 분 걸릴 수 있습니다. <a href="https://github.com/saussure-transfer/vocab">소스 코드</a></p>
-</section>
-
-<style>
-.msg{margin:10px 0;padding:14px 16px;border-radius:14px;background:var(--soft);font-size:15px}
-.msg.err{background:light-dark(#fff1f0,#2a1716)}
-.msg button{margin-top:10px}
-.note{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:light-dark(#fff6d6,#2b2614);font-size:14px}
-.card{position:relative;background:var(--card);color:#fff;border-radius:24px;padding:16px 18px 20px;height:clamp(340px,60vh,560px);display:flex;flex-direction:column;overflow-y:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.ctop{display:flex;align-items:center;gap:8px;font-size:13px}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgb(255 255 255/.16);font-weight:600}
-.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
-.pos{opacity:.85}
-.cnt{margin-left:auto;opacity:.75;font-variant-numeric:tabular-nums}
-.spk{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--acc);color:var(--accink);display:grid;place-items:center}
-.spk svg{width:24px;height:24px}
-.word{margin:auto 0 6px;font:800 clamp(42px,13vw,72px)/1.02 "Sofia Sans Condensed",sans-serif;overflow-wrap:anywhere}
-.hint{opacity:.72;font-size:14px}
-.back{display:none}
-.card.open .word{margin:14px 0 8px;font-size:clamp(32px,9vw,44px)}
-.card.open .hint{display:none}
-.card.open .back{display:block}
-.mean{font-size:19px;font-weight:600;line-height:1.5;margin:0 0 12px;white-space:pre-line}
-.rw{display:grid;grid-template-columns:4em minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid rgb(255 255 255/.22);font-size:15px}
-.rw dt{opacity:.72}
-.rw dd{margin:0;overflow-wrap:anywhere}
-.rw.ex dd{font-style:italic}
-dl{margin:0}
-</style>
-<p id="note" class="note" role="status" hidden></p>
-<div id="msg" class="msg" hidden></div>
-
-<style>
-.sm{font-size:13px;color:var(--mute)}
-.setup{margin:12px 0;padding:18px;border-radius:20px;background:var(--soft)}
-.setup h2{margin:0 0 10px;font-size:21px;line-height:1.3}
-.setup ol{margin:0 0 14px;padding-inline-start:1.3em}
-.setup li{margin:5px 0}
-.srcf{display:flex;gap:8px;flex-wrap:wrap}
-.srcf input{flex:1 1 240px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
-.srcf button{min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--card);color:#fff;font-weight:600}
-.setup .err{color:light-dark(#b42318,#ff8a80);font-size:14px}
-.lnk{color:inherit;text-decoration:underline;cursor:pointer}
-</style>
-<section id="setup" class="setup" hidden>
-  <h2>내 단어장 시트 연결하기</h2>
-  <ol>
-    <li>Google 시트에서 <b>파일 → 공유 → 웹에 게시</b>를 엽니다.</li>
-    <li>단어가 있는 시트(예: 어휘장)와 <b>쉼표로 구분된 값(.csv)</b>을 고르고 <b>게시</b>를 누릅니다.</li>
-    <li>나온 링크를 복사해 아래에 붙여 넣습니다.</li>
-  </ol>
-  <form id="srcForm" class="srcf"><input id="src" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv" aria-label="시트 링크"><button type="submit">불러오기</button></form>
-  <p id="srcErr" class="err" role="alert" hidden></p>
-  <p class="sm">CSV 파일이 있다면 <label class="lnk" for="csvFile">파일에서 열기</label><input id="csvFile" type="file" accept=".csv,text/csv" hidden></p>
-  <p class="sm">첫 줄의 열 이름으로 칸을 찾습니다: 어휘(또는 단어), 상태, 품사, 뜻, 유의어, 반의어, 예문. 웹에 게시한 시트는 링크를 아는 누구나 볼 수 있습니다. 링크와 단어 목록은 이 브라우저에만 저장됩니다.</p>
-</section>
-
-<style>
-.deck{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:8px;overscroll-behavior-x:contain}
-.deck::-webkit-scrollbar{display:none}
-.deck>.card{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
-.nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-top:12px}
-.nav button,.ctl button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--bg);font-weight:600}
-.nav span{font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px;text-align:center;min-width:6em}
-</style>
-<section id="cardView" hidden>
-  <div id="deck" class="deck" aria-label="단어 카드"></div>
-  <div class="nav"><button id="prev">← 이전</button><span id="pos">0 / 0</span><button id="next">다음 →</button></div>
-</section>
-
-<style>
-.solo{margin-top:8px}
-.bar{height:5px;background:var(--line);border-radius:5px;margin:14px 0 12px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--card);transition:width .3s}
-.ctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px}
-.ctl .play{width:76px;height:76px;border-radius:50%;border:0;background:var(--acc);color:var(--accink);display:grid;place-items:center}
-.play svg{width:32px;height:32px}
-.apos{text-align:center;color:var(--mute);font-size:14px;margin:10px 0 0;font-variant-numeric:tabular-nums}
-</style>
-<section id="autoView" hidden>
-  <article id="now" class="card solo"></article>
-  <div class="bar"><i id="prog"></i></div>
-  <div class="ctl"><button id="aPrev">← 이전</button><button id="play" class="play" aria-label="재생"></button><button id="aNext">다음 →</button></div>
-  <p id="aPos" class="apos"></p>
-</section>
+</footer>
 
 </div>
 
@@ -601,8 +712,9 @@ function makeCard(w, i, n) {
   return c;
 }
 function render() {
-  renderChips(); applyList(); updateMeta();
+  renderChips(); applyList(); updateMeta(); renderList(); renderTimeline();
   const empty = !list.length;
+  $('pill').hidden = $('tl').hidden = empty;
   if (empty && all.length) showMsg('고른 상태에 해당하는 단어가 없습니다. 위에서 상태를 다시 켜 주세요.');
   else if (empty && sig) showMsg('단어장에 단어가 없습니다.');
   $('cardView').hidden = S.mode !== 'card' || empty;
@@ -625,10 +737,7 @@ function goCard(i, smooth) {
   if (!smooth) { quietUntil = Date.now() + 500; idx = i; updatePos(); }
   d.scrollTo({left: c.offsetLeft, behavior: smooth ? 'smooth' : 'auto'});
 }
-function updatePos() {
-  $('pos').textContent = list.length ? (idx + 1) + ' / ' + list.length : '0 / 0';
-  S.key = keyOf(list[idx]); save();
-}
+function updatePos() { S.key = keyOf(list[idx]); save(); syncPos(); }
 let settleT = 0;
 function settle() {
   const d = $('deck'); const step = d.clientWidth + 12; if (!step) return;
@@ -639,16 +748,75 @@ function settle() {
   if (changed) { const nx = list[idx + 1]; stPrefetch(backLines(list[idx]).concat(nx ? wordLines(nx) : [])); }
 }
 
+/* ---------- word list, timeline, moving around ---------- */
+let marked = null;
+function renderList() {
+  const L = $('list'); L.textContent = ''; marked = null;
+  const f = document.createDocumentFragment(); const pad = String(list.length).length;
+  list.forEach((w, i) => {
+    const b = el('button', 'row'); b.type = 'button'; b.dataset.i = i;
+    const d = el('i'); d.style.setProperty('--c', STC[w.st] || '#666');
+    b.append(d, el('span', 'ix', String(i + 1).padStart(pad, '0')), el('span', 'lw', w.w));
+    if (w.pos) b.appendChild(el('span', 'lq', w.pos));
+    f.appendChild(b);
+  });
+  L.appendChild(f);
+}
+function markList() {
+  const L = $('list'), r = L.children[idx];
+  if (marked && marked !== r) marked.removeAttribute('aria-current');
+  if (!r) return;
+  r.setAttribute('aria-current', 'true'); marked = r;
+  if (!L.clientHeight) return;
+  const top = r.offsetTop, bot = top + r.offsetHeight;
+  if (top < L.scrollTop + 6) L.scrollTop = top - 6;
+  else if (bot > L.scrollTop + L.clientHeight - 6) L.scrollTop = bot - L.clientHeight + 6;
+}
+function renderTimeline() {
+  const n = list.length, box = $('labs'); box.textContent = '';
+  $('tlN').textContent = n ? '단어 ' + n + '개' : '';
+  if (!n) return;
+  (n > 4 ? [0, .25, .5, .75, 1] : n > 1 ? [0, 1] : [0]).forEach(k => {
+    const s = el('span', '', String(Math.round(k * (n - 1)) + 1)); s.style.left = (k * 100) + '%'; box.appendChild(s);
+  });
+}
+function showPh(i) {
+  const n = list.length;
+  $('ph').style.left = (n > 1 ? i / (n - 1) * 100 : 0) + '%';
+  $('phl').textContent = n ? String(i + 1) : '0';
+}
+function syncPos() {
+  const n = list.length, t = $('track');
+  $('pos').textContent = n ? (idx + 1) + ' / ' + n : '0 / 0';
+  showPh(idx);
+  t.setAttribute('aria-valuemax', String(Math.max(1, n))); t.setAttribute('aria-valuenow', String(idx + 1));
+  t.setAttribute('aria-valuetext', n ? (idx + 1) + '번째 ' + list[idx].w : '단어 없음');
+  markList();
+}
+function jump(i) {
+  if (!list.length) return;
+  i = Math.max(0, Math.min(list.length - 1, i));
+  if (S.mode === 'card') { goCard(i, Math.abs(i - idx) <= 2); return; }
+  stClear(); idx = i;
+  if (playing) loop(); else fillNow(false);
+}
+function move(d) { interacted = true; if (S.mode === 'card') goCard(idx + d, true); else step(d); }
+function setPanel(open) {
+  $('set').hidden = !open; $('gear').setAttribute('aria-expanded', String(open));
+  $('shell').classList.toggle('noset', !open);
+  if (open) { loadVoices(); fillVoices(); renderEngine(); }
+  if (S.mode === 'card' && list.length) requestAnimationFrame(() => goCard(idx, false));
+}
+const sec = v => (+v).toFixed(1) + '초';
+
 /* ---------- auto play ---------- */
 function fillNow(open) {
   if (!list.length) return;
   const c = makeCard(list[idx], idx, list.length); c.id = 'now'; c.classList.add('solo'); if (open) c.classList.add('open');
   $('now').replaceWith(c);
-  $('prog').style.width = ((idx + 1) / list.length * 100) + '%';
-  $('aPos').textContent = (idx + 1) + ' / ' + list.length + (playing ? ' · 재생 중' : '');
-  S.key = keyOf(list[idx]); save();
+  S.key = keyOf(list[idx]); save(); syncPos();
 }
-function updatePlay() { const b = $('play'); b.innerHTML = playing ? ICON_PAUSE : ICON_PLAY; b.setAttribute('aria-label', playing ? '일시정지' : '재생'); const p = $('aPos'); if (list.length) p.textContent = (idx + 1) + ' / ' + list.length + (playing ? ' · 재생 중' : ''); }
+function updatePlay() { const b = $('play'); b.innerHTML = (playing ? ICON_PAUSE : ICON_PLAY) + '<span>' + (playing ? '일시정지' : '재생') + '</span>'; b.setAttribute('aria-label', playing ? '일시정지' : '재생'); }
 async function reqWake() { try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) { wake = null; } }
 function relWake() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
 async function loop() {
@@ -697,7 +865,7 @@ function renderSettings() {
   $('reshuf').hidden = S.order !== 'shuffle';
   $('autoSpk').checked = !!S.auto;
   $('rdSyn').checked = !!S.readSyn; $('rdEx').checked = !!S.readEx;
-  $('gap1').value = String(S.gap1); $('gap2').value = String(S.gap2);
+  $('gap1').value = String(S.gap1); $('gap2').value = String(S.gap2); $('gap1V').textContent = sec(S.gap1); $('gap2V').textContent = sec(S.gap2);
   fillStVoices(); $('stV').value = String(S.stVoice | 0); $('stQ').value = String(S.stSteps || 5);
   $('mCard').setAttribute('aria-pressed', String(S.mode === 'card'));
   $('mAuto').setAttribute('aria-pressed', String(S.mode === 'auto'));
@@ -713,7 +881,7 @@ function refresh() {
 /* ---------- events ---------- */
 $('mCard').addEventListener('click', () => setMode('card'));
 $('mAuto').addEventListener('click', () => setMode('auto'));
-$('gear').addEventListener('click', () => { const s = $('set'); s.hidden = !s.hidden; if (!s.hidden) { loadVoices(); fillVoices(); renderEngine(); } $('gear').setAttribute('aria-expanded', String(!s.hidden)); });
+$('gear').addEventListener('click', () => setPanel($('set').hidden));
 $('refresh').addEventListener('click', refresh);
 $('chgSrc').addEventListener('click', () => { showSetup(); $('src').focus(); });
 $('srcForm').addEventListener('submit', e => { e.preventDefault(); const v = $('src').value.trim(); if (v) fetchSheet(v, false); else showSetup('링크를 붙여 넣어 주세요.'); });
@@ -734,8 +902,8 @@ $('tKo').addEventListener('click', () => { interacted = true; const my = ++runId
 $('autoSpk').addEventListener('change', e => { S.auto = e.target.checked; save(); });
 $('rdSyn').addEventListener('change', e => { S.readSyn = e.target.checked; save(); });
 $('rdEx').addEventListener('change', e => { S.readEx = e.target.checked; save(); });
-$('gap1').addEventListener('change', e => { S.gap1 = +e.target.value; save(); });
-$('gap2').addEventListener('change', e => { S.gap2 = +e.target.value; save(); });
+$('gap1').addEventListener('input', e => { S.gap1 = +e.target.value; save(); $('gap1V').textContent = sec(S.gap1); });
+$('gap2').addEventListener('input', e => { S.gap2 = +e.target.value; save(); $('gap2V').textContent = sec(S.gap2); });
 
 $('deck').addEventListener('scroll', () => { clearTimeout(settleT); settleT = setTimeout(settle, 140); }, {passive: true});
 $('deck').addEventListener('click', e => {
@@ -746,8 +914,21 @@ $('deck').addEventListener('click', e => {
   if (i !== idx) { goCard(i, true); return; }
   if (c.classList.toggle('open')) speak(backLines(list[i])); else { runId++; stopAll(); }
 });
-$('prev').addEventListener('click', () => { interacted = true; goCard(idx - 1, true); });
-$('next').addEventListener('click', () => { interacted = true; goCard(idx + 1, true); });
+$('prev').addEventListener('click', () => move(-1));
+$('next').addEventListener('click', () => move(1));
+$('list').addEventListener('click', e => { const b = e.target.closest('.row'); if (!b) return; interacted = true; jump(+b.dataset.i); });
+$('listTg').addEventListener('click', () => {
+  const open = $('lp').classList.toggle('open'); $('listTg').setAttribute('aria-expanded', String(open));
+  if (open) requestAnimationFrame(markList);
+});
+{
+  const tr = $('track'); let drag = false;
+  const at = e => { const r = tr.getBoundingClientRect(); return Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width || 1))) * Math.max(0, list.length - 1)); };
+  tr.addEventListener('pointerdown', e => { if (!list.length) return; drag = true; try { tr.setPointerCapture(e.pointerId); } catch (x) {} showPh(at(e)); e.preventDefault(); });
+  tr.addEventListener('pointermove', e => { if (drag) showPh(at(e)); });
+  tr.addEventListener('pointerup', e => { if (!drag) return; drag = false; interacted = true; jump(at(e)); });
+  tr.addEventListener('pointercancel', () => { drag = false; syncPos(); });
+}
 
 $('autoView').addEventListener('click', e => {
   const c = e.target.closest('#now'); if (!c) return;
@@ -755,15 +936,13 @@ $('autoView').addEventListener('click', e => {
   if (e.target.closest('.spk')) { const w = list[idx]; speak(wordLines(w).concat(backLines(w))); fillNow(true); return; }
   c.classList.toggle('open');
 });
-$('play').addEventListener('click', () => playing ? pause() : play());
-$('aPrev').addEventListener('click', () => step(-1));
-$('aNext').addEventListener('click', () => step(1));
+$('play').addEventListener('click', () => { if (playing) { pause(); return; } if (S.mode !== 'auto') setMode('auto'); play(); });
 
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,select,textarea')) return;
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     const d = e.key === 'ArrowRight' ? 1 : -1; interacted = true;
-    if (S.mode === 'card') goCard(idx + d, true); else step(d);
+    move(d);
     e.preventDefault();
   } else if (e.key === ' ' && S.mode === 'auto') { playing ? pause() : play(); e.preventDefault(); }
 });
@@ -772,6 +951,7 @@ setInterval(() => { if (all.length) updateMeta(); }, 60000);
 
 /* ---------- start ---------- */
 updatePlay(); fillVoices(); renderSettings();
+if (matchMedia('(min-width: 900px)').matches) setPanel(true);
 if (S.engine === 'st' && stOK) stLoad().catch(() => {});
 const qs = new URLSearchParams(location.search).get('sheet');
 const saved = loadSaved();
