@@ -101,6 +101,8 @@ button{cursor:pointer}
     <button id="reshuf" class="btn" hidden>다시 섞기</button>
   </div>
   <div class="r"><label for="autoSpk">카드를 넘기면 단어 읽기</label><input id="autoSpk" type="checkbox" checked></div>
+  <div class="r"><label for="rdSyn">뜻 다음에 유의어도 읽기</label><input id="rdSyn" type="checkbox"></div>
+  <div class="r"><label for="rdEx">뜻 다음에 예문도 읽기</label><input id="rdEx" type="checkbox"></div>
   <div class="r"><label for="gap1">자동 재생: 단어 뒤 대기</label>
     <select id="gap1"><option value="0.5">0.5초</option><option value="1">1초</option><option value="1.5">1.5초</option><option value="2">2초</option><option value="3">3초</option><option value="5">5초</option></select></div>
   <div class="r"><label for="gap2">자동 재생: 다음 단어 전 대기</label>
@@ -197,14 +199,14 @@ dl{margin:0}
 {
 const STC = {'미점검':'#b9bdc7','안정':'#4fd1c5','관찰':'#ffe14d','주의':'#ffa94d','집중공략':'#ff6b6b','졸업':'#69db7c'};
 const STORD = ['집중공략','주의','관찰','미점검','안정','졸업'];
-const POSK = {n:'명사',v:'동사',adj:'형용사',adv:'부사',phr:'구',prep:'전치사',conj:'접속사'};
+const POSK = {n:'명사',v:'동사',vi:'자동사',vt:'타동사',adj:'형용사',adv:'부사',phr:'구',prep:'전치사',conj:'접속사'};
 const ICON_SPK = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
 const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
 const $ = id => document.getElementById(id);
 const LS = 'saussure-vocab-v1';
 
-const S = {mode:'card', engine:'device', stVoice:0, stSteps:5, rate:1, gap1:1.5, gap2:1, auto:true, order:'sheet', seed:1, off:['졸업'], key:''};
+const S = {mode:'card', engine:'device', stVoice:0, stSteps:5, rate:1, gap1:1.5, gap2:1, auto:true, readSyn:false, readEx:false, order:'sheet', seed:1, off:['졸업'], key:''};
 try { Object.assign(S, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
 
@@ -228,7 +230,8 @@ function segs(m) {
   s = s.replace(/[(\[]([^()\[\]가-힣\d]*)[)\]]/g, (x, inner) => (inner.match(/[A-Za-z]+/g) || []).length <= 2 ? ' ' : x);
   const ko = /[가-힣]/.test(s);
   s = s.replace(/\b(Noun|Verb|Adjective|Adverb)\b/gi, w => ko ? POSW[w.toLowerCase()] + ', ' : ' ');
-  s = s.replace(/(^|[\s;,(])(n|v|adj|adv|phr|prep|conj)\.(?=\s|$)/g, (x, a, p) => a + (ko ? POSK[p] + ', ' : ' '));
+  s = s.replace(/(^|[\s;,(])(n|v|vi|vt|adj|adv|phr|prep|conj)\.(?![A-Za-z0-9])/g, (x, a, p) => a + (ko ? POSK[p] + ', ' : ' '));
+  s = s.replace(/(^|[\s;,(])(vi|vt)(?=[\s,;:)]|$)/g, (x, a, p) => a + (ko ? POSK[p] + ', ' : ' '));
   s = s.replace(/[<>\[\]{}~]/g, ' ').replace(/\d+\s*[.)]\s*/g, ', ');
   const parts = s.split(/([A-Za-z][A-Za-z0-9'’\-\s,.;:\/&()]*[A-Za-z0-9.)]|[A-Za-z])/);
   const out = [];
@@ -246,6 +249,33 @@ function segs(m) {
 }
 const wordLines = w => [{text: cleanWord(w.w), lang: 'en'}];
 const meaningLines = w => segs(w.m);
+const PAUSE = {pause: 350};
+/* 유의어: "유의어" (한국어) 뒤에 유의어들을 쉼표로 이어 읽는다 */
+function synLines(w) {
+  if (!S.readSyn || !w.syn) return [];
+  const l = segs(String(w.syn).replace(/\s*[;\/|·\n]+\s*/g, ', '));
+  return l.length ? [PAUSE, {text: '유의어', lang: 'ko'}].concat(l) : [];
+}
+/* 예문: 문장 단위로 나눠 영어 문장은 영어로, 한국어가 든 문장은 한국어로 읽는다 */
+const KOBRK = /\([^()]*[가-힣][^()]*\)|\[[^\[\]]*[가-힣][^\[\]]*\]/g;
+const ENKO = /^([^가-힣]*[A-Za-z]{2,}[^가-힣]*\s[^가-힣]*[A-Za-z][^가-힣]*?)(?:\s+|\s*[-–—:=→]\s*)([가-힣].*)$/;
+function exLines(w) {
+  if (!S.readEx || !w.ex) return [];
+  const out = [];
+  const add = (t, lang) => {
+    t = t.replace(/[<>{}~*]/g, ' ').replace(/\s+/g, ' ').replace(/\s+([,.?!;:])/g, '$1').replace(/^[\s,;:·\-]+|[\s,;:·\-]+$/g, '').trim();
+    if (lang === 'ko' ? !/[가-힣]/.test(t) : !/[A-Za-z]{2,}/.test(t)) return;
+    const last = out[out.length - 1];
+    if (last && last.lang === lang) last.text += ' ' + t; else out.push({text: t, lang});
+  };
+  String(w.ex).replace(HANJA, '').split(/\s*\n\s*|(?<=[.?!])\s+|\s+[\/|]\s+/).forEach(s => {
+    if (!/[가-힣]/.test(s.replace(KOBRK, ' '))) { add(s.replace(KOBRK, ' '), 'en'); return; }
+    const m = s.match(ENKO);
+    if (m) { add(m[1], 'en'); add(m[2], 'ko'); } else add(s, 'ko');
+  });
+  return out.length ? [PAUSE].concat(out) : [];
+}
+const backLines = w => meaningLines(w).concat(synLines(w), exLines(w));
 
 /* ---------- speech ---------- */
 const synth = window.speechSynthesis || null;
@@ -340,7 +370,7 @@ function stGet(l) {
   while (ST.cache.size > 60) ST.cache.delete(ST.cache.keys().next().value);
   return p;
 }
-function stPrefetch(lines) { if (engine() === 'st') lines.forEach(l => stGet(l).catch(() => {})); }
+function stPrefetch(lines) { if (engine() === 'st') lines.forEach(l => { if (l.text) stGet(l).catch(() => {}); }); }
 function stClear() { if (ST.w) ST.w.postMessage({type: 'clear'}); }
 function ensureAudio() {
   try {
@@ -367,6 +397,7 @@ function playPCM(a) {
 async function stSay(lines, my) {
   stPrefetch(lines);
   for (let i = 0, tries = 0; i < lines.length; i++) {
+    if (lines[i].pause) { await wait(lines[i].pause); if (my !== runId) return; continue; }
     let a;
     try { a = await stGet(lines[i]); }
     catch (e) { if (my !== runId) return; if (e.dropped && tries++ < 3) { i--; continue; } throw e; }
@@ -386,6 +417,7 @@ async function deviceSay(lines, my) {
   if (!synth) return;
   for (const l of lines) {
     if (my !== runId) return;
+    if (l.pause) { await wait(l.pause); continue; }
     await new Promise(res => {
       let done = false; const fin = () => { if (!done) { done = true; res(); } };
       try {
@@ -604,7 +636,7 @@ function settle() {
   if (i === idx && Date.now() < quietUntil) return;
   const changed = i !== idx; idx = i; updatePos();
   if (changed && S.auto && interacted && Date.now() > quietUntil) speak(wordLines(list[idx]));
-  if (changed) { const nx = list[idx + 1]; stPrefetch(meaningLines(list[idx]).concat(nx ? wordLines(nx) : [])); }
+  if (changed) { const nx = list[idx + 1]; stPrefetch(backLines(list[idx]).concat(nx ? wordLines(nx) : [])); }
 }
 
 /* ---------- auto play ---------- */
@@ -624,11 +656,11 @@ async function loop() {
   while (playing && my === runId && list.length) {
     const w = list[idx]; fillNow(false);
     const nx = list[(idx + 1) % list.length];
-    stPrefetch(wordLines(w).concat(meaningLines(w), wordLines(nx), meaningLines(nx)));
+    stPrefetch(wordLines(w).concat(backLines(w), wordLines(nx), backLines(nx)));
     await say(wordLines(w), my); if (my !== runId) return;
     await wait(S.gap1 * 1000); if (my !== runId) return;
     fillNow(true);
-    await say(meaningLines(w), my); if (my !== runId) return;
+    await say(backLines(w), my); if (my !== runId) return;
     await wait(S.gap2 * 1000); if (my !== runId) return;
     idx = (idx + 1) % list.length;
   }
@@ -664,6 +696,7 @@ function renderSettings() {
   $('oR').setAttribute('aria-pressed', String(S.order === 'shuffle'));
   $('reshuf').hidden = S.order !== 'shuffle';
   $('autoSpk').checked = !!S.auto;
+  $('rdSyn').checked = !!S.readSyn; $('rdEx').checked = !!S.readEx;
   $('gap1').value = String(S.gap1); $('gap2').value = String(S.gap2);
   fillStVoices(); $('stV').value = String(S.stVoice | 0); $('stQ').value = String(S.stSteps || 5);
   $('mCard').setAttribute('aria-pressed', String(S.mode === 'card'));
@@ -699,6 +732,8 @@ $('vKo').addEventListener('change', e => { S.vKo = e.target.value; save(); });
 $('tEn').addEventListener('click', () => { interacted = true; const my = ++runId; if (playing) pause(); stopAll(); deviceSay([{text: 'Ephemeral. Lasting for a very short time.', lang: 'en'}], my); });
 $('tKo').addEventListener('click', () => { interacted = true; const my = ++runId; if (playing) pause(); stopAll(); deviceSay([{text: '덧없는, 아주 잠깐 동안의', lang: 'ko'}], my); });
 $('autoSpk').addEventListener('change', e => { S.auto = e.target.checked; save(); });
+$('rdSyn').addEventListener('change', e => { S.readSyn = e.target.checked; save(); });
+$('rdEx').addEventListener('change', e => { S.readEx = e.target.checked; save(); });
 $('gap1').addEventListener('change', e => { S.gap1 = +e.target.value; save(); });
 $('gap2').addEventListener('change', e => { S.gap2 = +e.target.value; save(); });
 
@@ -707,9 +742,9 @@ $('deck').addEventListener('click', e => {
   interacted = true;
   const c = e.target.closest('.card'); if (!c) return;
   const i = +c.dataset.i;
-  if (e.target.closest('.spk')) { const w = list[i]; speak(c.classList.contains('open') ? wordLines(w).concat(meaningLines(w)) : wordLines(w)); return; }
+  if (e.target.closest('.spk')) { const w = list[i]; speak(c.classList.contains('open') ? wordLines(w).concat(backLines(w)) : wordLines(w)); return; }
   if (i !== idx) { goCard(i, true); return; }
-  if (c.classList.toggle('open')) speak(meaningLines(list[i])); else { runId++; stopAll(); }
+  if (c.classList.toggle('open')) speak(backLines(list[i])); else { runId++; stopAll(); }
 });
 $('prev').addEventListener('click', () => { interacted = true; goCard(idx - 1, true); });
 $('next').addEventListener('click', () => { interacted = true; goCard(idx + 1, true); });
@@ -717,7 +752,7 @@ $('next').addEventListener('click', () => { interacted = true; goCard(idx + 1, t
 $('autoView').addEventListener('click', e => {
   const c = e.target.closest('#now'); if (!c) return;
   interacted = true;
-  if (e.target.closest('.spk')) { const w = list[idx]; speak(wordLines(w).concat(meaningLines(w))); fillNow(true); return; }
+  if (e.target.closest('.spk')) { const w = list[idx]; speak(wordLines(w).concat(backLines(w))); fillNow(true); return; }
   c.classList.toggle('open');
 });
 $('play').addEventListener('click', () => playing ? pause() : play());
