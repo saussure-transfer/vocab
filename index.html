@@ -16,7 +16,7 @@
   try { t = JSON.parse(localStorage.getItem('saussure-vocab-v1') || '{}').theme || ''; } catch (e) {}
   var light = t === 'light' || (t !== 'dark' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
-  document.getElementById('tc').content = light ? '#e9e9ec' : '#000000';
+  document.getElementById('tc').content = light ? '#d2d4d6' : '#000000';
 })();
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -26,8 +26,9 @@
   --onink:#000;--inkhi:#fff;--field:#000;--errline:#5b2622;--errink:#ffb3ab;--cardline:transparent;--bar:var(--panel);--barhov:var(--panel2);--plbg:#2c2d32;--plhov:#36373c;--bp:3px;--bb:36px;--bw:36px;--bi:3px;
   --sans:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Segoe UI",sans-serif}
 /* light mode: the device setting unless one is chosen in settings */
-:root[data-theme=light]{color-scheme:light;--bg:#e9e9ec;--panel:#fff;--panel2:#f1f1f3;--panel3:#e4e4e8;--line:#dcdde1;--ink:#151517;--mute:#666970;--dim:#9a9da4;--paper:#fff;
-  --onink:#fff;--inkhi:#000;--field:#fff;--errline:#efc4be;--errink:#b42318;--cardline:#d6d7dc;--bar:#f2f2f4;--barhov:#e7e7ea;--plbg:#e2e3e7;--plhov:#d6d7dc}
+/* light palette follows the reference: cool gray canvas, pale gray panels, a white card, near-black text */
+:root[data-theme=light]{color-scheme:light;--bg:#d2d4d6;--panel:#f1f3f4;--panel2:#e7e9eb;--panel3:#dfe1e3;--line:#d5d7d9;--ink:#16181a;--mute:#4f5254;--dim:#76787b;--paper:#fff;
+  --onink:#fff;--inkhi:#000;--field:#fff;--errline:#efc4be;--errink:#b42318;--cardline:transparent;--bar:var(--panel);--barhov:var(--panel2);--plbg:var(--panel3);--plhov:#d5d7d9}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:calc(13px*var(--s))/1.5 var(--sans);-webkit-font-smoothing:antialiased}
@@ -939,7 +940,7 @@ const MQL = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : nu
 function applyTheme() {
   const light = S.theme === 'light' || (S.theme !== 'dark' && !!MQL && MQL.matches);
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
-  $('tc').content = light ? '#e9e9ec' : '#000000';
+  $('tc').content = light ? '#d2d4d6' : '#000000';
 }
 if (MQL) { if (MQL.addEventListener) MQL.addEventListener('change', applyTheme); else if (MQL.addListener) MQL.addListener(applyTheme); }
 function renderSettings() {
