@@ -21,16 +21,16 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--r:8px;--s:1;--bg:#000;--panel:#101113;--panel2:#18191c;--panel3:#232428;--line:#26282d;--ink:#ececed;--mute:#8e9198;--dim:#5e6168;--paper:#f1f0ec;--pink:#141416;
-  --onink:#000;--inkhi:#fff;--field:#000;--errline:#5b2622;--errink:#ffb3ab;--cardline:transparent;
+  --onink:#000;--inkhi:#fff;--field:#000;--errline:#5b2622;--errink:#ffb3ab;--cardline:transparent;--bar:var(--panel);--barhov:var(--panel2);--plbg:#2c2d32;--plhov:#36373c;--bp:3px;--bb:36px;
   --sans:"IBM Plex Sans","Pretendard Variable",Pretendard,system-ui,sans-serif;
   --mono:"IBM Plex Mono","Pretendard Variable",Pretendard,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 /* light mode: the device setting unless one is chosen in settings */
 :root[data-theme=light]{color-scheme:light;--bg:#e9e9ec;--panel:#fff;--panel2:#f1f1f3;--panel3:#e4e4e8;--line:#dcdde1;--ink:#151517;--mute:#666970;--dim:#9a9da4;--paper:#fff;
-  --onink:#fff;--inkhi:#000;--field:#fff;--errline:#efc4be;--errink:#b42318;--cardline:#d6d7dc}
+  --onink:#fff;--inkhi:#000;--field:#fff;--errline:#efc4be;--errink:#b42318;--cardline:#d6d7dc;--bar:#f2f2f4;--barhov:#e7e7ea;--plbg:#e2e3e7;--plhov:#d6d7dc}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:calc(13px*var(--s))/1.5 var(--sans);-webkit-font-smoothing:antialiased}
@@ -45,7 +45,7 @@ svg{display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* sizes scale with --s: 1 on phones and small screens, 1.2 on wide screens (corners stay 8px, hairlines 1px) */
-@media (min-width:1280px){:root{--s:1.2}}
+@media (min-width:1280px){:root{--s:1.2;--bp:4px;--bb:44px}}
 
 /* ---------- shell: one column on phones, panels around a canvas on wide screens ---------- */
 .shell{display:flex;flex-direction:column;gap:calc(6px*var(--s));padding:calc(6px*var(--s));min-height:100vh;min-height:100dvh}
@@ -157,15 +157,16 @@ dl{margin:0}
 .rw.ex dd{font-style:italic}
 
 /* floating move bar under the card */
-.tbar{display:flex;align-items:center;gap:2px;padding:calc(3px*var(--s));border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
-.tb{height:calc(36px*var(--s));min-width:calc(36px*var(--s));padding:0 calc(8px*var(--s));border:0;border-radius:calc(var(--r) - 1px - 3px*var(--s));background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:calc(6px*var(--s));font-size:calc(13px*var(--s))}
-.tb:hover{background:var(--panel2)}
+/* bar sizes are whole pixels at each scale (--bp, --bb) so the gaps around the play button match: padding = gap to the divider */
+.tbar{display:flex;align-items:center;padding:var(--bp);border:1px solid var(--line);border-radius:var(--r);background:var(--bar)}
+.tb{width:var(--bb);height:var(--bb);padding:0;border:0;border-radius:calc(var(--r) - 1px - var(--bp));background:none;color:var(--ink);display:flex;align-items:center;justify-content:center}
+.tb:hover{background:var(--barhov)}
 .tb svg{width:calc(18px*var(--s));height:calc(18px*var(--s))}
-#pos{min-width:calc(96px*var(--s));text-align:center;font:calc(12px*var(--s)) var(--mono);color:var(--mute)}
-.tbar .sep{width:1px;height:calc(20px*var(--s));margin:0 calc(4px*var(--s));background:var(--line)}
-.tb.pl{padding:0 calc(14px*var(--s)) 0 calc(11px*var(--s));background:var(--ink);color:var(--onink);font-weight:600}
-.tb.pl:hover{background:var(--inkhi)}
-.tb.pl svg{width:calc(15px*var(--s));height:calc(15px*var(--s))}
+#pos{padding:0 var(--bp);text-align:center;white-space:pre;font:700 calc(12px*var(--s)) var(--mono);color:var(--ink)}
+.tbar .sep{width:1px;height:calc(20px*var(--s));margin:0 var(--bp);background:var(--line)}
+#play{background:var(--plbg)}
+#play:hover{background:var(--plhov)}
+#play svg{width:calc(15px*var(--s));height:calc(15px*var(--s))}
 
 /* first-run: connect a sheet */
 .setup{width:min(100%,calc(520px*var(--s)));padding:calc(20px*var(--s));border-radius:var(--r);background:var(--panel)}
@@ -823,6 +824,7 @@ function showPh(i) {
 function syncPos() {
   const n = list.length, t = $('track');
   $('pos').textContent = n ? (idx + 1) + ' / ' + n : '0 / 0';
+  $('pos').style.minWidth = 'calc(' + (String(n).length * 2 + 3) + 'ch + 2 * var(--bp))'; // room for the widest number, so the bar keeps its length
   showPh(idx);
   t.setAttribute('aria-valuemax', String(Math.max(1, n))); t.setAttribute('aria-valuenow', String(idx + 1));
   t.setAttribute('aria-valuetext', n ? (idx + 1) + '번째 ' + list[idx].w : '단어 없음');
@@ -851,7 +853,7 @@ function fillNow(open) {
   $('now').replaceWith(c);
   S.key = keyOf(list[idx]); save(); syncPos();
 }
-function updatePlay() { const b = $('play'); b.innerHTML = (playing ? ICON_PAUSE : ICON_PLAY) + '<span>' + (playing ? '일시정지' : '재생') + '</span>'; b.setAttribute('aria-label', playing ? '일시정지' : '재생'); }
+function updatePlay() { const b = $('play'), t = playing ? '일시정지' : '재생'; b.innerHTML = playing ? ICON_PAUSE : ICON_PLAY; b.setAttribute('aria-label', t); b.title = t; }
 async function reqWake() { try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) { wake = null; } }
 function relWake() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
 async function loop() {
