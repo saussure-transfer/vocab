@@ -659,6 +659,11 @@ function toCsvUrl(raw) {
   if (gid) g.searchParams.set('gid', gid); else g.searchParams.set('sheet', '어휘장');
   return g.href;
 }
+/* Excel on Korean Windows saves plain CSV in CP949, not UTF-8: read UTF-8 when the bytes are valid UTF-8, else CP949 */
+function decodeCsv(buf) {
+  try { return new TextDecoder('utf-8', {fatal: true}).decode(buf); }
+  catch (e) { try { return new TextDecoder('euc-kr').decode(buf); } catch (x) { return new TextDecoder().decode(buf); } }
+}
 function parseCSV(t) {
   t = t.replace(/^\uFEFF/, '');
   const rows = []; let row = [], f = '', q = false;
@@ -723,7 +728,7 @@ async function fetchSheet(url, quiet) {
   try {
     const res = await fetch(csv, {cache: 'no-store'});
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const text = await res.text();
+    const text = decodeCsv(await res.arrayBuffer());
     if (/^\s*<(!doctype|html)/i.test(text)) throw new Error('html');
     const words = toWords(parseCSV(text));
     if (!words.length) throw new Error('empty');
@@ -741,7 +746,7 @@ async function fetchSheet(url, quiet) {
 }
 async function openFile(file) {
   try {
-    const words = toWords(parseCSV(await file.text()));
+    const words = toWords(parseCSV(decodeCsv(await file.arrayBuffer())));
     if (!words.length) { srcFail('파일에서 단어를 찾지 못했습니다.'); return; }
     srcUrl = 'file:' + file.name; saveData(srcUrl, words); renderSrc(); setWords(words, Date.now());
   } catch (e) { srcFail('파일을 읽지 못했습니다.'); }
