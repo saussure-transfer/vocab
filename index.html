@@ -25,7 +25,7 @@
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--r:8px;--s:1;--bg:#000;--panel:#101113;--panel2:#18191c;--panel3:#232428;--line:#26282d;--ink:#ececed;--mute:#8e9198;--dim:#5e6168;--paper:#f1f0ec;--pink:#141416;
-  --onink:#000;--inkhi:#fff;--field:#000;--errline:#5b2622;--errink:#ffb3ab;--cardline:transparent;--bar:var(--panel);--barhov:var(--panel2);--plbg:#2c2d32;--plhov:#36373c;--bp:3px;--bb:36px;
+  --onink:#000;--inkhi:#fff;--field:#000;--errline:#5b2622;--errink:#ffb3ab;--cardline:transparent;--bar:var(--panel);--barhov:var(--panel2);--plbg:#2c2d32;--plhov:#36373c;--bp:3px;--bb:36px;--bw:36px;
   --sans:"IBM Plex Sans","Pretendard Variable",Pretendard,system-ui,sans-serif;
   --mono:"IBM Plex Mono","Pretendard Variable",Pretendard,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 /* light mode: the device setting unless one is chosen in settings */
@@ -45,7 +45,8 @@ svg{display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* sizes scale with --s: 1 on phones and small screens, 1.2 on wide screens (corners stay 8px, hairlines 1px) */
-@media (min-width:1280px){:root{--s:1.2;--bp:4px;--bb:44px}}
+@media (min-width:900px){:root{--bw:18px}}
+@media (min-width:1280px){:root{--s:1.2;--bp:4px;--bb:44px;--bw:20px}}
 
 /* ---------- shell: one column on phones, panels around a canvas on wide screens ---------- */
 .shell{display:flex;flex-direction:column;gap:calc(6px*var(--s));padding:calc(6px*var(--s));min-height:100vh;min-height:100dvh}
@@ -161,8 +162,11 @@ dl{margin:0}
 .tbar{display:flex;align-items:center;padding:var(--bp);border:1px solid var(--line);border-radius:var(--r);background:var(--bar)}
 .tb{width:var(--bb);height:var(--bb);padding:0;border:0;border-radius:calc(var(--r) - 1px - var(--bp));background:none;color:var(--ink);display:flex;align-items:center;justify-content:center}
 .tb:hover{background:var(--barhov)}
+/* arrows: narrower than tall on wide screens, so they sit close to the numbers; full width on phones for thumbs */
+#prev,#next{width:var(--bw)}
+#prev svg,#next svg{width:calc(9px*var(--s))}
 .tb svg{width:calc(18px*var(--s));height:calc(18px*var(--s))}
-#pos{padding:0 var(--bp);text-align:center;white-space:pre;font:700 calc(12px*var(--s)) var(--mono);color:var(--ink)}
+#pos{position:relative;top:-1px;padding:0;text-align:center;white-space:pre;font:700 calc(12px*var(--s)) var(--mono);color:var(--ink)}
 .tbar .sep{width:1px;height:calc(20px*var(--s));margin:0 var(--bp);background:var(--line)}
 #play{background:var(--plbg)}
 #play:hover{background:var(--plhov)}
@@ -281,9 +285,9 @@ dl{margin:0}
   <section id="cardView" class="stage" hidden><div id="deck" class="deck" aria-label="단어 카드"></div></section>
   <section id="autoView" class="stage" hidden><article id="now" class="card solo"></article></section>
   <div id="pill" class="tbar" role="toolbar" aria-label="카드 이동" hidden>
-    <button id="prev" class="tb" type="button" aria-label="이전 단어" title="이전 (←)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+    <button id="prev" class="tb" type="button" aria-label="이전 단어" title="이전 (←)"><svg viewBox="5.5 0 12 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></svg></button>
     <span id="pos">0 / 0</span>
-    <button id="next" class="tb" type="button" aria-label="다음 단어" title="다음 (→)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></button>
+    <button id="next" class="tb" type="button" aria-label="다음 단어" title="다음 (→)"><svg viewBox="6.5 0 12 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></button>
     <span class="sep"></span>
     <button id="play" class="tb pl" type="button" aria-label="재생"></button>
   </div>
@@ -824,7 +828,7 @@ function showPh(i) {
 function syncPos() {
   const n = list.length, t = $('track');
   $('pos').textContent = n ? (idx + 1) + ' / ' + n : '0 / 0';
-  $('pos').style.minWidth = 'calc(' + (String(n).length * 2 + 3) + 'ch + 2 * var(--bp))'; // room for the widest number, so the bar keeps its length
+  $('pos').style.minWidth = (String(n).length * 2 + 3) + 'ch'; // room for the widest number, so the bar keeps its length
   showPh(idx);
   t.setAttribute('aria-valuemax', String(Math.max(1, n))); t.setAttribute('aria-valuenow', String(idx + 1));
   t.setAttribute('aria-valuetext', n ? (idx + 1) + '번째 ' + list[idx].w : '단어 없음');
