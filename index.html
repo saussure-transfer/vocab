@@ -53,13 +53,13 @@ svg{display:block}
 
 /* ---------- shell: one column on phones, panels around a canvas on wide screens ---------- */
 .shell{display:flex;flex-direction:column;gap:calc(6px*var(--s));padding:calc(6px*var(--s));min-height:100vh;min-height:100dvh}
-.rail{order:0}.lp{order:1}.rp{order:2}.cv{order:3}.tl{order:4}
-.panel,.rail,.lp,.rp,.tl{background:var(--panel);border-radius:var(--r)}
+.rail{order:0}.lp{order:1}.rp{order:2}.cv{order:3}
+.panel,.rail,.lp,.rp{background:var(--panel);border-radius:var(--r)}
 @media (min-width:900px){
   html,body{height:100%;overflow:hidden}
-  .shell{display:grid;height:100vh;height:100dvh;grid-template-columns:calc(56px*var(--s)) calc(264px*var(--s)) minmax(0,1fr) calc(304px*var(--s));grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"rail lp cv rp" "rail tl tl tl"}
-  .shell.noset{grid-template-columns:calc(56px*var(--s)) calc(264px*var(--s)) minmax(0,1fr);grid-template-areas:"rail lp cv" "rail tl tl"}
-  .rail{grid-area:rail}.lp{grid-area:lp}.cv{grid-area:cv}.rp{grid-area:rp}.tl{grid-area:tl}
+  .shell{display:grid;height:100vh;height:100dvh;grid-template-columns:calc(56px*var(--s)) calc(264px*var(--s)) minmax(0,1fr) calc(304px*var(--s));grid-template-rows:minmax(0,1fr);grid-template-areas:"rail lp cv rp"}
+  .shell.noset{grid-template-columns:calc(56px*var(--s)) calc(264px*var(--s)) minmax(0,1fr);grid-template-areas:"rail lp cv"}
+  .rail{grid-area:rail}.lp{grid-area:lp}.cv{grid-area:cv}.rp{grid-area:rp}
 }
 
 /* ---------- icon rail ---------- */
@@ -126,13 +126,22 @@ h1{margin:0;font-size:calc(13px*var(--s));font-weight:600;letter-spacing:.02em}
 
 /* ---------- canvas ---------- */
 .cv{--cw:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(16px*var(--s));padding:calc(10px*var(--s)) 0 calc(4px*var(--s))}
-/* wide screens: the card fills the canvas height (up to 810px), up to 760px wide, never wider than tall */
-@media (min-width:900px){.cv{--ch:min(calc(100dvh - 214px*var(--s)),calc(810px*var(--s)));--cw:min(100%,calc(760px*var(--s)),var(--ch));padding:calc(16px*var(--s));overflow:auto}}
-/* phones: the canvas lets go of its children so the order can be card, timeline, move bar, all 6px apart */
+/* wide screens: the move bar is fixed 24px above the screen bottom, centered under the card column;
+   the card takes all the height above it, 16px clear of the bar, up to 760px wide and never wider than tall.
+   --pz is the room kept under the canvas for the bar: 24px + the bar + the 16px gap, less the 6px shell edge */
+@media (min-width:900px){
+  .cv{--pz:calc(24px + var(--bb) + 2*var(--bp) + 2px + 10px*var(--s));--ch:max(calc(140px*var(--s)),calc(100dvh - 28px*var(--s) - var(--pz)));--cw:min(100%,calc(760px*var(--s)),var(--ch));padding:calc(16px*var(--s)) calc(16px*var(--s)) var(--pz);overflow:auto}
+  .cv:has(>#pill[hidden]){padding-bottom:calc(16px*var(--s))}
+  /* the card column runs from rail + list (338px) to the settings panel (316px from the right), or to the edge without it */
+  #pill{position:fixed;z-index:5;bottom:24px;left:calc(338px*var(--s));right:calc(316px*var(--s));width:max-content;margin:0 auto}
+  .shell.noset #pill{right:calc(6px*var(--s))}
+}
+/* phones: the canvas lets go of its children; the card runs down to the screen bottom (6px edge)
+   and the move bar sits over it, fixed 24px above the screen bottom */
 @media (max-width:899px){
   .cv{display:contents}
   .cv>*{order:3;align-self:center}
-  .cv>#pill{order:5}
+  #pill{position:fixed;z-index:5;bottom:24px;left:0;right:0;width:max-content;margin:0 auto}
 }
 .note,.msg{width:min(100%,calc(520px*var(--s)));margin:0;padding:calc(12px*var(--s)) calc(14px*var(--s));border:1px solid var(--line);border-radius:var(--r);background:var(--panel);font-size:calc(13px*var(--s))}
 .msg.err{border-color:var(--errline);color:var(--errink)}
@@ -143,10 +152,11 @@ h1{margin:0;font-size:calc(13px*var(--s));font-weight:600;letter-spacing:.02em}
 
 /* the card is the one bright thing on the canvas */
 .card{position:relative;aspect-ratio:3/4;display:flex;flex-direction:column;padding:calc(16px*var(--s)) calc(18px*var(--s)) calc(20px*var(--s));border-radius:var(--r);background:var(--cbg);color:var(--cink);color-scheme:var(--cscheme);box-shadow:0 0 0 1px var(--cardline);overflow-y:auto;cursor:pointer;scrollbar-width:thin;-webkit-tap-highlight-color:transparent}
-/* phones: the card takes what is left after the panels, the timeline, the move bar and the 6px gaps */
-@media (max-width:899px){.card{aspect-ratio:auto;height:max(140px,calc(100vh - 236px));height:max(140px,calc(100dvh - 236px))}}
+/* phones: the card takes what is left under the two top panels (120px with their gaps) down to the 6px bottom edge;
+   its bottom padding keeps the word and the text above the move bar (24px up + the bar + 8px) */
+@media (max-width:899px){.card{aspect-ratio:auto;height:max(140px,calc(100vh - 126px));height:max(140px,calc(100dvh - 126px));padding-bottom:calc(32px + var(--bb) + 2*var(--bp) + 2px)}}
 /* phones without status tabs (one status only): the 52px of that panel and its gap go to the card */
-@media (max-width:899px){.shell:has(.lp:not(.open)>#chips[hidden]) .card{height:max(140px,calc(100dvh - 184px))}}
+@media (max-width:899px){.shell:has(.lp:not(.open)>#chips[hidden]) .card{height:max(140px,calc(100dvh - 74px))}}
 @media (min-width:900px){.card{aspect-ratio:auto;height:var(--ch)}}
 .ctop{display:flex;align-items:center;gap:calc(12px*var(--s));font-size:calc(12px*var(--s));color:var(--csub)}
 /* status: a colored dot only, like the word list; the name is in the tooltip and for screen readers.
@@ -255,24 +265,8 @@ dl{margin:0}
 .btn:hover{background:var(--panel2)}
 @media (max-width:899px){.rp select,.btn,.seg button{height:calc(40px*var(--s))}.sw{padding:calc(11px*var(--s)) 0}}
 
-/* ---------- position timeline ---------- */
-.tl{display:flex;align-items:center;gap:calc(18px*var(--s));padding:calc(6px*var(--s)) calc(24px*var(--s)) calc(6px*var(--s)) calc(16px*var(--s))}
-@media (max-width:899px){.tl{gap:calc(12px*var(--s));padding:calc(4px*var(--s)) calc(18px*var(--s)) calc(4px*var(--s)) calc(12px*var(--s))}}
-/* phones: when the list or settings make the page long, the timeline and the move bar stay at the bottom, 6px apart */
-@media (max-width:899px) and (min-height:501px){
-  #pill{position:sticky;bottom:calc(6px*var(--s))}
-  .tl{position:sticky;bottom:calc(var(--bb) + 2*var(--bp) + 2px + 12px*var(--s))}
-}
-.tln{flex:none;font:calc(12px*var(--s)) var(--sans);color:var(--mute)}
-.track{position:relative;flex:1;height:calc(46px*var(--s));cursor:pointer;touch-action:none}
-.labs span{position:absolute;top:calc(3px*var(--s));transform:translateX(-50%);font:calc(11px*var(--s)) var(--sans);color:var(--dim);white-space:nowrap}
-.labs span:first-child{transform:none}
-.labs span:last-child{transform:translateX(-100%)}
-.ticks{position:absolute;left:0;right:0;bottom:calc(8px*var(--s));height:calc(8px*var(--s));background:repeating-linear-gradient(90deg,var(--dim) 0 1px,transparent 1px 25%),repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 2.5%)}
-.ph{position:absolute;top:0;bottom:0;left:0;width:1px;background:var(--ink);pointer-events:none}
-.ph b{position:absolute;top:1px;left:0;transform:translateX(-50%);padding:0 calc(6px*var(--s));border-radius:var(--r);background:var(--ink);color:var(--onink);font:500 calc(11px*var(--s))/calc(18px*var(--s)) var(--sans)}
 /* one typeface for the whole UI; figures that line up or count keep equal widths (last, so the font shorthands above do not reset it) */
-.chip b,.row .ix,#pos,.v,.tln,.labs span,.ph b{font-variant-numeric:tabular-nums}
+.chip b,.row .ix,#pos,.v{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -361,19 +355,11 @@ dl{margin:0}
     <p id="meta2" class="sm mob"></p>
   </div></details>
   <details class="grp"><summary>도움말</summary><div class="in">
-    <p class="sm">상태 탭으로 볼 단어를 고를 수 있습니다. 처음에는 졸업을 숨깁니다. 목록에서 단어를 누르거나 아래 막대를 눌러 원하는 단어로 바로 갈 수 있고, 키보드 ←, →로 넘기고, 스페이스는 카드에서는 뒤집기, 자동 재생에서는 재생과 멈춤입니다. Z는 카드, X는 자동 재생으로 바꿉니다.</p>
+    <p class="sm">상태 탭으로 볼 단어를 고를 수 있습니다. 처음에는 졸업을 숨깁니다. 목록에서 단어를 누르면 그 단어로 바로 가고, 키보드 ←, →로 넘기고, 스페이스는 카드에서는 뒤집기, 자동 재생에서는 재생과 멈춤입니다. Z는 카드, X는 자동 재생으로 바꿉니다.</p>
     <p class="sm">시트를 고친 뒤 ↻를 누르면 반영되는데, 게시된 시트는 Google 쪽에 반영되기까지 몇 분 걸릴 수 있습니다. <a href="https://github.com/saussure-transfer/vocab">소스 코드</a></p>
   </div></details>
 </aside>
 
-<footer class="tl" id="tl" hidden>
-  <span id="tlN" class="tln"></span>
-  <div id="track" class="track" role="slider" tabindex="0" aria-label="단어 위치" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1">
-    <div id="labs" class="labs" aria-hidden="true"></div>
-    <div class="ticks" aria-hidden="true"></div>
-    <div id="ph" class="ph" aria-hidden="true"><b id="phl">1</b></div>
-  </div>
-</footer>
 
 </div>
 
@@ -810,9 +796,9 @@ function toggleCard(c) {
   if (!open) { runId++; stopAll(); }
 }
 function render() {
-  renderChips(); applyList(); updateMeta(); renderList(); renderTimeline();
+  renderChips(); applyList(); updateMeta(); renderList();
   const empty = !list.length;
-  $('pill').hidden = $('tl').hidden = empty;
+  $('pill').hidden = empty;
   if (empty && all.length) showMsg('고른 상태에 해당하는 단어가 없습니다. 위에서 상태를 다시 켜 주세요.');
   else if (empty && sig) showMsg('단어장에 단어가 없습니다.');
   $('cardView').hidden = S.mode !== 'card' || empty;
@@ -874,22 +860,6 @@ function markList() {
   if (top < L.scrollTop + 6) L.scrollTop = top - 6;
   else if (bot > L.scrollTop + L.clientHeight - 6) L.scrollTop = bot - L.clientHeight + 6;
 }
-function renderTimeline() {
-  const n = list.length, box = $('labs'); box.textContent = '';
-  $('tlN').textContent = n ? '단어 ' + n + '개' : '';
-  if (!n) return;
-  (n > 4 ? [0, .25, .5, .75, 1] : n > 1 ? [0, 1] : [0]).forEach(k => {
-    const s = el('span', '', String(Math.round(k * (n - 1)) + 1)); s.style.left = (k * 100) + '%'; box.appendChild(s);
-  });
-}
-function showPh(i) {
-  const n = list.length;
-  $('ph').style.left = (n > 1 ? i / (n - 1) * 100 : 0) + '%';
-  $('phl').textContent = n ? String(i + 1) : '0';
-  // a tick number under the playhead number would show around its edges: hide it while they touch
-  const r = $('phl').getBoundingClientRect();
-  for (const s of $('labs').children) { s.style.visibility = ''; const q = s.getBoundingClientRect(); if (r.width && q.left < r.right + 2 && q.right > r.left - 2) s.style.visibility = 'hidden'; }
-}
 let posKey = '';
 function fitPos(n) { // room for the widest number, so the bar keeps its length as the number changes
   const el = $('pos'), key = n + '|' + getComputedStyle(el).fontSize + '|' + fontsDone;
@@ -900,14 +870,11 @@ function fitPos(n) { // room for the widest number, so the bar keeps its length 
 let fontsDone = false;
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fontsDone = true; syncPos(); });
 function syncPos() {
-  const n = list.length, t = $('track');
+  const n = list.length;
   $('pos').textContent = n ? (idx + 1) + ' / ' + n : '0 / 0';
   fitPos(n);
   const d = $('deck'); d.querySelectorAll('.spk[tabindex="0"]').forEach(x => { x.tabIndex = -1; });
   const cc = d.children[idx]; if (cc) cc.querySelector('.spk').tabIndex = 0;
-  showPh(idx);
-  t.setAttribute('aria-valuemax', String(Math.max(1, n))); t.setAttribute('aria-valuenow', String(idx + 1));
-  t.setAttribute('aria-valuetext', n ? (idx + 1) + '번째 ' + list[idx].w : '단어 없음');
   markList();
 }
 function jump(i) {
@@ -1086,15 +1053,6 @@ $('listTg').addEventListener('click', () => {
   const open = $('lp').classList.toggle('open'); $('listTg').setAttribute('aria-expanded', String(open));
   if (open) requestAnimationFrame(markList);
 });
-{
-  const tr = $('track'); let drag = false;
-  const at = e => { const r = tr.getBoundingClientRect(); return Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width || 1))) * Math.max(0, list.length - 1)); };
-  tr.addEventListener('pointerdown', e => { if (!list.length) return; drag = true; try { tr.setPointerCapture(e.pointerId); } catch (x) {} showPh(at(e)); e.preventDefault(); });
-  tr.addEventListener('pointermove', e => { if (drag) showPh(at(e)); });
-  tr.addEventListener('pointerup', e => { if (!drag) return; drag = false; interacted = true; jump(at(e)); });
-  tr.addEventListener('pointercancel', () => { drag = false; syncPos(); });
-}
-
 $('autoView').addEventListener('click', e => {
   const c = e.target.closest('#now'); if (!c) return;
   interacted = true;
@@ -1129,7 +1087,7 @@ document.addEventListener('keydown', e => {
     if (c && !e.repeat && !$('cardView').hidden) { interacted = true; toggleCard(c); }
   }
 });
-addEventListener('resize', () => { if (!list.length) return; if (S.mode === 'card') goCard(idx, false); else showPh(idx); });
+addEventListener('resize', () => { if (list.length && S.mode === 'card') goCard(idx, false); });
 setInterval(() => { if (all.length) updateMeta(); }, 60000);
 
 /* ---------- start ---------- */
