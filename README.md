@@ -1,4 +1,4 @@
-# 단어 듣기 (saussure-vocab)
+# 단어 듣기 (vocab)
 
 Google 시트에 정리한 영어 단어장을 불러와서, 카드로 넘기며 뜻을 확인하거나 자동 재생으로 들을 수 있는 웹앱입니다. 단어는 영어 음성으로, 뜻은 한국어 음성으로 읽어 줍니다. 서버 없이 브라우저만으로 돌아갑니다.
 
@@ -67,7 +67,7 @@ python -m http.server 8000
 
 ## 배포 (GitHub Pages)
 
-저장소 **Settings → Pages**에서 Source를 **Deploy from a branch**, 브랜치를 `main`, 폴더를 `/ (root)`로 정하면 `https://saussure-transfer.github.io/saussure-vocab/` 에 올라갑니다.
+저장소 **Settings → Pages**에서 Source를 **Deploy from a branch**, 브랜치를 `main`, 폴더를 `/ (root)`로 정하면 `https://saussure-transfer.github.io/vocab/` 에 올라갑니다.
 
 ## 라이선스
 
