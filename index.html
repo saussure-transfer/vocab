@@ -8,8 +8,17 @@
 <meta property="og:title" content="단어 듣기">
 <meta property="og:description" content="내 Google 시트 단어장을 카드와 자동 재생으로 듣는 단어 암기 앱">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#e9e9ec" media="(prefers-color-scheme: light)">
+<meta id="tc" name="theme-color" content="#000000">
+<script>
+/* pick light or dark before the page paints: the saved choice, else the device setting */
+(function () {
+  var t = '';
+  try { t = JSON.parse(localStorage.getItem('saussure-vocab-v1') || '{}').theme || ''; } catch (e) {}
+  var light = t === 'light' || (t !== 'dark' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  document.getElementById('tc').content = light ? '#e9e9ec' : '#000000';
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -19,9 +28,9 @@
   --onink:#000;--inkhi:#fff;--field:#000;--errline:#5b2622;--errink:#ffb3ab;--cardline:transparent;
   --sans:"IBM Plex Sans","Pretendard Variable",Pretendard,system-ui,sans-serif;
   --mono:"IBM Plex Mono","Pretendard Variable",Pretendard,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-/* light mode follows the device setting */
-@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#e9e9ec;--panel:#fff;--panel2:#f1f1f3;--panel3:#e4e4e8;--line:#dcdde1;--ink:#151517;--mute:#666970;--dim:#9a9da4;--paper:#fff;
-  --onink:#fff;--inkhi:#000;--field:#fff;--errline:#efc4be;--errink:#b42318;--cardline:#d6d7dc}}
+/* light mode: the device setting unless one is chosen in settings */
+:root[data-theme=light]{color-scheme:light;--bg:#e9e9ec;--panel:#fff;--panel2:#f1f1f3;--panel3:#e4e4e8;--line:#dcdde1;--ink:#151517;--mute:#666970;--dim:#9a9da4;--paper:#fff;
+  --onink:#fff;--inkhi:#000;--field:#fff;--errline:#efc4be;--errink:#b42318;--cardline:#d6d7dc}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
@@ -32,6 +41,7 @@ a{color:inherit}
 svg{display:block}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 [hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* ---------- shell: one column on phones, panels around a canvas on wide screens ---------- */
@@ -69,7 +79,7 @@ svg{display:block}
 .ph-h{display:flex;align-items:center;gap:4px;padding:10px 8px 8px 14px}
 .ph-h .t{flex:1}
 h1{margin:0;font-size:13px;font-weight:600;letter-spacing:.02em}
-#meta{margin:1px 0 0;font-size:12px;color:var(--mute)}
+#meta{margin:0;font-size:12px;color:var(--mute)}
 .ib{width:34px;height:34px;flex:none;border:0;border-radius:var(--r);background:none;color:var(--mute);display:grid;place-items:center}
 .ib:hover,.ib[aria-expanded=true]{background:var(--panel2);color:var(--ink)}
 .ib svg{width:18px;height:18px}
@@ -81,7 +91,7 @@ h1{margin:0;font-size:13px;font-weight:600;letter-spacing:.02em}
 .chip:hover{background:var(--panel2)}
 .chip::before{content:"";width:7px;height:7px;border-radius:var(--r);background:var(--c)}
 .chip b{font:500 11px var(--mono);color:var(--mute)}
-.chip[aria-pressed=false]{color:var(--dim);text-decoration:line-through}
+.chip[aria-pressed=false],.chip[aria-pressed=false] b{color:var(--dim)}
 .chip[aria-pressed=false]::before{opacity:.3}
 .list{position:relative;padding:8px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--panel3) transparent}
 .row{display:flex;align-items:center;gap:9px;width:100%;height:30px;padding:0 8px;border:0;border-radius:var(--r);background:none;color:var(--mute);text-align:left;font-size:13px;content-visibility:auto;contain-intrinsic-size:auto 30px}
@@ -179,6 +189,7 @@ dl{margin:0}
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed=true]{background:var(--panel3);color:var(--ink)}
 .seg button[hidden]+button{grid-column:1/-1}
+.seg.three{grid-template-columns:repeat(3,1fr)}
 /* hairline slider with a tick for a thumb */
 .hr{-webkit-appearance:none;appearance:none;width:100%;height:22px;margin:0;background:none;cursor:pointer}
 .hr::-webkit-slider-runnable-track{height:1px;background:var(--line)}
@@ -235,7 +246,7 @@ dl{margin:0}
 
 <aside class="lp" id="lp" aria-label="단어 목록">
   <div class="ph-h">
-    <div class="t"><h1>단어 듣기</h1><p id="meta">시트에서 불러오는 중…</p></div>
+    <div class="t"><h1 class="vh">단어 듣기</h1><p id="meta">시트에서 불러오는 중…</p></div>
     <button id="refresh" class="ib" type="button" aria-label="단어장 새로 불러오기" title="새로 불러오기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
   </div>
   <div id="chips" class="tabs" role="group" aria-label="상태 고르기"></div>
@@ -280,7 +291,9 @@ dl{margin:0}
   <div class="prop"><label for="rate">속도</label><output id="rateV" class="v" for="rate">1.0×</output><input id="rate" class="hr full" type="range" min="0.7" max="1.5" step="0.1" value="1"></div>
   <div class="prop"><label for="gap1">단어 뒤 대기</label><output id="gap1V" class="v" for="gap1">1.5초</output><input id="gap1" class="hr full" type="range" min="0.5" max="5" step="0.5" value="1.5"></div>
   <div class="prop"><label for="gap2">다음 단어 전 대기</label><output id="gap2V" class="v" for="gap2">1.0초</output><input id="gap2" class="hr full" type="range" min="0.5" max="3" step="0.5" value="1"></div>
-  <p class="sm">대기 시간은 자동 재생에서 씁니다.</p>
+  <div class="prop"><span class="lab">화면</span>
+    <div class="seg three full" role="group" aria-label="화면 모드"><button id="thS" type="button" aria-pressed="true">기기 설정</button><button id="thL" type="button" aria-pressed="false">밝게</button><button id="thD" type="button" aria-pressed="false">어둡게</button></div>
+  </div>
   <details class="grp" open><summary>읽기</summary><div class="in">
     <div class="prop"><label for="autoSpk">카드를 넘기면 단어 읽기</label><label class="sw"><input id="autoSpk" type="checkbox" checked><span class="st" aria-hidden="true"></span></label></div>
     <div class="prop"><label for="rdSyn">뜻 다음에 유의어도 읽기</label><label class="sw"><input id="rdSyn" type="checkbox"><span class="st" aria-hidden="true"></span></label></div>
@@ -288,7 +301,7 @@ dl{margin:0}
   </div></details>
   <details class="grp"><summary>목소리</summary><div class="in">
     <div id="stbox" hidden>
-      <p class="sm">Supertone이 공개한 Supertonic 3 모델로 이 기기 안에서 음성을 만들어 읽습니다. 글자가 밖으로 나가지 않습니다. 처음 한 번 약 150MB를 내려받고, 그다음부터는 이 브라우저에 저장된 것을 씁니다.</p>
+      <p class="sm">처음 한 번 약 150MB를 내려받습니다.</p>
       <p id="stStat" class="sm" role="status" hidden></p>
       <div class="prop"><label for="stV">목소리</label><button id="tS" class="btn" type="button">미리 듣기</button><select id="stV" class="full"></select></div>
       <div class="prop"><label for="stQ">품질</label><span></span><select id="stQ" class="full"><option value="4">빠름</option><option value="5">보통</option><option value="8">좋음 (느림)</option></select></div>
@@ -296,7 +309,6 @@ dl{margin:0}
     <div id="vbox" hidden>
       <div class="prop"><label for="vEn">영어 음성</label><button id="tEn" class="btn" type="button">미리 듣기</button><select id="vEn" class="full"></select></div>
       <div class="prop"><label for="vKo">한국어 음성</label><button id="tKo" class="btn" type="button">미리 듣기</button><select id="vKo" class="full"></select></div>
-      <p class="sm">★ 표시는 자연스러운 고품질 음성입니다. 목록은 브라우저와 기기마다 다릅니다.</p>
     </div>
   </div></details>
   <details class="grp"><summary>단어장</summary><div class="in">
@@ -331,7 +343,7 @@ const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4
 const $ = id => document.getElementById(id);
 const LS = 'saussure-vocab-v1';
 
-const S = {mode:'card', engine:'device', stVoice:0, stSteps:5, rate:1, gap1:1.5, gap2:1, auto:true, readSyn:false, readEx:false, order:'sheet', seed:1, off:['졸업'], key:''};
+const S = {mode:'card', engine:'device', stVoice:0, stSteps:5, rate:1, gap1:1.5, gap2:1, auto:true, readSyn:false, readEx:false, theme:'system', order:'sheet', seed:1, off:['졸업'], key:''};
 try { Object.assign(S, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
 
@@ -872,7 +884,19 @@ function renderEngine() {
   else if (e === 'device') { n.hidden = true; }
   else n.hidden = true;
 }
+const MQL = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
+function applyTheme() {
+  const light = S.theme === 'light' || (S.theme !== 'dark' && !!MQL && MQL.matches);
+  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  $('tc').content = light ? '#e9e9ec' : '#000000';
+}
+if (MQL) { if (MQL.addEventListener) MQL.addEventListener('change', applyTheme); else if (MQL.addListener) MQL.addListener(applyTheme); }
 function renderSettings() {
+  const th = S.theme === 'light' || S.theme === 'dark' ? S.theme : 'system';
+  $('thS').setAttribute('aria-pressed', String(th === 'system'));
+  $('thL').setAttribute('aria-pressed', String(th === 'light'));
+  $('thD').setAttribute('aria-pressed', String(th === 'dark'));
+  applyTheme();
   $('rate').value = S.rate; $('rateV').textContent = Number(S.rate).toFixed(1) + '×';
   $('oS').setAttribute('aria-pressed', String(S.order !== 'shuffle'));
   $('oR').setAttribute('aria-pressed', String(S.order === 'shuffle'));
@@ -907,6 +931,7 @@ $('stV').addEventListener('change', e => { S.stVoice = +e.target.value; save(); 
 $('stQ').addEventListener('change', e => { S.stSteps = +e.target.value; save(); });
 $('tS').addEventListener('click', () => { interacted = true; ensureAudio(); if (playing) pause(); stClear(); const my = ++runId; stopAll(); stSay([{text: 'Ephemeral. Lasting for a very short time.', lang: 'en'}, {text: '덧없는, 아주 잠깐 동안의', lang: 'ko'}], my).catch(x => { if (my === runId) stStatus('미리 듣기를 하지 못했습니다 (' + ((x && x.message) || '오류') + ').'); }); });
 $('rate').addEventListener('input', e => { S.rate = +e.target.value; save(); $('rateV').textContent = S.rate.toFixed(1) + '×'; });
+for (const [id, t] of [['thS', 'system'], ['thL', 'light'], ['thD', 'dark']]) $(id).addEventListener('click', () => { S.theme = t; save(); renderSettings(); });
 $('oS').addEventListener('click', () => { S.order = 'sheet'; save(); renderSettings(); pause(); render(); });
 $('oR').addEventListener('click', () => { S.order = 'shuffle'; save(); renderSettings(); pause(); render(); });
 $('reshuf').addEventListener('click', () => { S.seed = (Math.random() * 1e9) | 0; S.key = ''; idx = 0; save(); pause(); render(); });
