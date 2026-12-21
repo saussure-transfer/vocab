@@ -535,7 +535,8 @@ async function fetchSheet(url, quiet) {
     const m = e && e.message;
     const why = m === 'html' ? '시트가 웹에 게시되지 않았거나 공개되어 있지 않습니다.'
       : m === 'empty' ? '단어를 찾지 못했습니다. 단어가 있는 시트를 골라 CSV로 게시했는지 확인해 주세요.'
-      : '불러오지 못했습니다 (' + (m || '네트워크 오류') + '). 링크와 인터넷 연결을 확인해 주세요.';
+      : location.protocol === 'file:' ? '앱 파일을 직접 열면(주소가 file://로 시작) 브라우저가 Google 시트를 불러오지 못하게 막습니다. https://saussure-transfer.github.io/vocab/ 에서 열거나, 앱 폴더에서 python -m http.server 8000 을 실행한 뒤 http://localhost:8000 으로 열어 주세요. 아래 "파일에서 열기"로 CSV 파일을 여는 것은 지금도 됩니다.'
+      : '불러오지 못했습니다 (' + (m || '네트워크 오류') + '). 링크와 인터넷 연결을 확인해 주세요. 브라우저의 추적 방지나 광고 차단 기능이 막고 있을 수도 있습니다.';
     if (quiet && all.length) showWarn('새로 불러오지 못해 지난 내용을 보여 드립니다. ' + why);
     else { hideMsg(); showSetup(why); }
     return false;
