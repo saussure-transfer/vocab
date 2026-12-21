@@ -33,10 +33,10 @@
 :root[data-theme=light]{color-scheme:light;--bg:#d2d4d6;--panel:#f1f3f4;--panel2:#e7e9eb;--panel3:#dfe1e3;--line:#d5d7d9;--ink:#16181a;--mute:#4f5254;--dim:#76787b;--paper:#fff;
   --onink:#fff;--inkhi:#000;--field:#fff;--errline:#efc4be;--errink:#b42318;--cardline:transparent;--bar:var(--panel);--barhov:var(--panel2);--plbg:var(--panel3);--plhov:#d5d7d9;--swring:#0000001f}
 /* card color, chosen in settings. 기본 keeps the theme's paper; a light color keeps dark text,
-   a deep color turns text and the speaker button white. The ring keeps a yellow status dot visible on a yellow card */
-:root{--cbg:var(--paper);--cink:var(--pink);--csub:#5a5c61;--cfaint:#7a7c81;--cline:#00000017;--cspk:#141416;--cspkink:#fff;--cring:#00000024;--cscheme:light}
+   a deep color turns text and the speaker corner white. The ring keeps a yellow status dot visible on a yellow card */
+:root{--cbg:var(--paper);--cink:var(--pink);--csub:#5a5c61;--cfaint:#7a7c81;--cline:#00000017;--cring:#00000024;--cscheme:light}
 :root[data-ctone=light]{--cink:#141416;--csub:#1414169e;--cfaint:#14141685;--cline:#1414161a}
-:root[data-ctone=dark]{--cink:#fff;--csub:#ffffffbd;--cfaint:#ffffff99;--cline:#ffffff2e;--cspk:#fff;--cspkink:var(--cbg);--cring:#ffffff66;--cscheme:dark}
+:root[data-ctone=dark]{--cink:#fff;--csub:#ffffffbd;--cfaint:#ffffff99;--cline:#ffffff2e;--cring:#ffffff66;--cscheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:calc(13px*var(--s))/1.5 var(--sans);-webkit-font-smoothing:antialiased}
@@ -169,13 +169,27 @@ h1{margin:0;font-size:calc(13px*var(--s));font-weight:600;letter-spacing:.02em}
 .sdot{flex:none;width:calc(16px*var(--s));height:calc(16px*var(--s));border-radius:50%;background:var(--c);box-shadow:0 0 0 1px var(--cring)}
 .pos{font:calc(24px*var(--s))/calc(16px*var(--s)) var(--sans)}
 .cnt{display:none}
-.spk{flex:none;margin-left:auto;width:calc(40px*var(--s));height:calc(40px*var(--s));border:0;border-radius:var(--r);background:var(--cspk);color:var(--cspkink);display:grid;place-items:center}
-.card :focus-visible{outline-color:var(--cink)}
-.spk svg{width:calc(19px*var(--s));height:calc(19px*var(--s))}
+/* the speaker is the card's folded top-right corner: a 108px triangle in the word color, the icon in the card color.
+   Only the triangle takes taps (clip-path), so a tap beside its edge still flips the card.
+   The 28px icon sits level with the dot (center 26px down) and as far from the right edge as the dot is from the left;
+   its drawing spans x 4..22 of 24, so the box stands 1/12 of its size past that edge */
+.card{--tri:calc(108px*var(--s))}
+.ctop{min-height:calc(16px*var(--s))}
+.spk{--ic:calc(28px*var(--s));position:absolute;top:0;right:0;width:var(--tri);height:var(--tri);margin:0;padding:0;border:0;border-radius:0;background:var(--cink);color:var(--cbg);clip-path:polygon(0 0,100% 0,100% 100%)}
+.spk svg{position:absolute;width:var(--ic);height:var(--ic);right:calc(18px*var(--s) - var(--ic)/12);top:calc(26px*var(--s) - var(--ic)/2)}
+/* the clip would cut an outline off, so keyboard focus rings the icon instead */
+.spk:focus-visible{outline:0}
+.spk:focus-visible svg{outline:2px solid currentColor;outline-offset:calc(3px*var(--s));border-radius:var(--r)}
 .word{margin:auto 0 calc(6px*var(--s));font:600 clamp(calc(34px*var(--s)),9vw,calc(54px*var(--s)))/1.06 var(--sans);letter-spacing:-.02em;overflow-wrap:anywhere}
 .hint{font-size:calc(12px*var(--s));color:var(--cfaint)}
 .back{display:none}
 .card.open .word{margin:calc(16px*var(--s)) 0 calc(8px*var(--s));font-size:clamp(calc(26px*var(--s)),6vw,calc(34px*var(--s)))}
+/* the back: the word starts 50px down (18 padding + 16 top row + 16), where the corner still reaches 58px in,
+   40px past the 18px padding; a 40px float of that shape lets a long word wrap along the corner's edge
+   and ends before the meaning, so the meaning keeps its full width. The back lays out as plain blocks,
+   so the float only pushes text aside instead of making the word box 58px tall (a flex item would contain it) */
+.card.open{display:block}
+.card.open .word::before{content:"";float:right;width:calc(var(--tri) - 68px*var(--s));height:calc(var(--tri) - 68px*var(--s));shape-outside:polygon(0 0,100% 0,100% 100%);shape-margin:calc(10px*var(--s))}
 .card.open .hint{display:none}
 .card.open .back{display:block}
 .mean{margin:0 0 calc(12px*var(--s));font-size:calc(17px*var(--s));font-weight:500;line-height:1.55;white-space:pre-line}
