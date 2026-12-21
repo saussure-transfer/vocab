@@ -125,7 +125,7 @@ h1{margin:0;font-size:calc(13px*var(--s));font-weight:600;letter-spacing:.02em}
 }
 
 /* ---------- canvas ---------- */
-.cv{--cw:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(16px*var(--s));padding:calc(10px*var(--s)) 0 calc(4px*var(--s))}
+.cv{--cw:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(16px*var(--s));padding:calc(10px*var(--s)) 0 calc(4px*var(--s))}
 /* wide screens: the move bar is fixed 24px above the screen bottom, centered under the card column;
    the card takes all the height above it, 16px clear of the bar, up to 760px wide and never wider than tall.
    --pz is the room kept under the canvas for the bar: 24px + the bar + the 16px gap, less the 6px shell edge */
@@ -206,7 +206,18 @@ dl{margin:0}
 .srcf{display:flex;gap:calc(6px*var(--s));flex-wrap:wrap}
 .srcf input{flex:1 1 calc(240px*var(--s));height:calc(40px*var(--s));padding:0 calc(12px*var(--s));border:1px solid var(--line);border-radius:var(--r);background:var(--field);font-size:calc(14px*var(--s))}
 .srcf button{height:calc(40px*var(--s));padding:0 calc(18px*var(--s));border:0;border-radius:var(--r);background:var(--ink);color:var(--onink);font-weight:600}
-.setup .err{color:var(--errink)}
+.setup .err,.chgf .err{color:var(--errink)}
+/* changing the word list from settings: link, cancel and load, a file link, a status line */
+.chgf{display:grid;gap:calc(6px*var(--s));padding:0 0 calc(9px*var(--s))}
+.chgf input{width:100%;height:calc(40px*var(--s));padding:0 calc(12px*var(--s));border:1px solid var(--line);border-radius:var(--r);background:var(--field);font-size:calc(13px*var(--s))}
+.chgf .rowb{display:flex;gap:calc(6px*var(--s))}
+.chgf .rowb button{flex:1;height:calc(40px*var(--s));border:0;border-radius:var(--r)}
+.chgf .no{background:var(--panel2);color:var(--ink);font-weight:500}
+.chgf .no:hover{background:var(--panel3)}
+.chgf .go{background:var(--ink);color:var(--onink);font-weight:600}
+.chgf .sm{margin:calc(2px*var(--s)) 0 0}
+/* phones: 16px keeps iPhone from zooming in when a link field gets focus */
+@media (max-width:899px){.chgf input,.srcf input{font-size:16px}}
 .sm{margin:calc(6px*var(--s)) 0;font-size:calc(12px*var(--s));line-height:1.55;color:var(--mute)}
 .lnk{text-decoration:underline;cursor:pointer;color:var(--ink)}
 
@@ -352,6 +363,12 @@ dl{margin:0}
   </div></details>
   <details class="grp"><summary>단어장</summary><div class="in">
     <div class="prop"><span id="srcLabel" class="lab"></span><button id="chgSrc" class="btn" type="button">바꾸기</button></div>
+    <form id="chgForm" class="chgf" hidden>
+      <input id="src2" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="새 시트 링크 붙여 넣기" aria-label="새 시트 링크">
+      <div class="rowb"><button id="chgNo" class="no" type="button">취소</button><button class="go" type="submit">불러오기</button></div>
+      <p id="chgMsg" class="sm" role="status" hidden></p>
+      <p class="sm">CSV 파일이 있다면 <label class="lnk" for="csvFile">파일에서 열기</label></p>
+    </form>
     <p id="meta2" class="sm mob"></p>
   </div></details>
   <details class="grp"><summary>도움말</summary><div class="in">
@@ -680,18 +697,26 @@ function showSetup(err) {
   if (srcUrl && !srcUrl.startsWith('file:')) $('src').value = srcUrl;
   const e = $('srcErr'); e.textContent = err || ''; e.hidden = !err;
 }
+/* with a word list open, changing it happens in settings: messages go to that form, the cards stay */
+function openChg() {
+  $('chgForm').hidden = false; $('chgSrc').hidden = true; $('chgMsg').hidden = true; $('src2').value = '';
+  $('chgForm').closest('details').open = true; $('src2').focus();
+}
+function closeChg() { $('chgForm').hidden = true; $('chgSrc').hidden = false; $('chgMsg').hidden = true; }
+function chgSay(t, err) { const m = $('chgMsg'); m.textContent = t; m.className = 'sm' + (err ? ' err' : ''); m.hidden = !t; if (t) m.parentElement.scrollIntoView({block: 'nearest'}); }
+function srcFail(why) { if (all.length) { if ($('set').hidden) setPanel(true); if ($('chgForm').hidden) openChg(); chgSay(why, true); } else showSetup(why); }
 function setWords(words, t) {
   stamp = t || Date.now();
-  $('setup').hidden = true; hideMsg();
+  $('setup').hidden = true; hideMsg(); closeChg();
   const nsig = JSON.stringify(words);
   if (nsig === sig) { updateMeta(); return; }
   sig = nsig; all = words; render();
 }
 async function fetchSheet(url, quiet) {
   const csv = toCsvUrl(url);
-  if (!csv) { showSetup('링크 형식을 알아보지 못했습니다. Google 시트의 "웹에 게시" 링크를 붙여 넣어 주세요.'); return false; }
+  if (!csv) { srcFail('링크 형식을 알아보지 못했습니다. Google 시트의 "웹에 게시" 링크를 붙여 넣어 주세요.'); return false; }
   const rs = [$('refresh'), $('refresh2')]; rs.forEach(b => b.classList.add('spin'));
-  if (!quiet) showMsg('단어장을 불러오고 있습니다…');
+  if (!quiet) { if (all.length) chgSay('단어장을 불러오고 있습니다…'); else showMsg('단어장을 불러오고 있습니다…'); }
   try {
     const res = await fetch(csv, {cache: 'no-store'});
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -707,16 +732,16 @@ async function fetchSheet(url, quiet) {
       : m === 'empty' ? '단어를 찾지 못했습니다. 단어가 있는 시트를 골라 CSV로 게시했는지 확인해 주세요.'
       : '불러오지 못했습니다 (' + (m || '네트워크 오류') + '). 링크와 인터넷 연결을 확인해 주세요.';
     if (quiet && all.length) showWarn('새로 불러오지 못해 지난 내용을 보여 드립니다. ' + why);
-    else { hideMsg(); showSetup(why); }
+    else { hideMsg(); srcFail(why); }
     return false;
   } finally { rs.forEach(b => b.classList.remove('spin')); }
 }
 async function openFile(file) {
   try {
     const words = toWords(parseCSV(await file.text()));
-    if (!words.length) { showSetup('파일에서 단어를 찾지 못했습니다.'); return; }
+    if (!words.length) { srcFail('파일에서 단어를 찾지 못했습니다.'); return; }
     srcUrl = 'file:' + file.name; saveData(srcUrl, words); renderSrc(); setWords(words, Date.now());
-  } catch (e) { showSetup('파일을 읽지 못했습니다.'); }
+  } catch (e) { srcFail('파일을 읽지 못했습니다.'); }
 }
 
 /* ---------- list, chips ---------- */
@@ -1005,6 +1030,7 @@ function setMode(m) { pause(); S.mode = m; save(); renderSettings(); render(); }
 
 function refresh() {
   if (srcUrl && !srcUrl.startsWith('file:')) fetchSheet(srcUrl, true);
+  else if (all.length) { setPanel(true); openChg(); }
   else showSetup();
 }
 
@@ -1014,7 +1040,10 @@ $('mAuto').addEventListener('click', () => setMode('auto'));
 $('gear').addEventListener('click', () => setPanel($('set').hidden));
 $('refresh').addEventListener('click', refresh);
 $('refresh2').addEventListener('click', refresh);
-$('chgSrc').addEventListener('click', () => { showSetup(); $('src').focus(); });
+$('chgSrc').addEventListener('click', () => { if (all.length) openChg(); else { showSetup(); $('src').focus(); } });
+$('chgNo').addEventListener('click', () => { closeChg(); $('chgSrc').focus(); });
+$('chgForm').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeChg(); $('chgSrc').focus(); } });
+$('chgForm').addEventListener('submit', e => { e.preventDefault(); const v = $('src2').value.trim(); if (v) fetchSheet(v, false); else { chgSay('링크를 붙여 넣어 주세요.', true); $('src2').focus(); } });
 $('srcForm').addEventListener('submit', e => { e.preventDefault(); const v = $('src').value.trim(); if (v) fetchSheet(v, false); else showSetup('링크를 붙여 넣어 주세요.'); });
 $('csvFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) openFile(f); e.target.value = ''; });
 $('eD').addEventListener('click', () => { S.engine = 'device'; save(); renderEngine(); });
