@@ -81,7 +81,8 @@ Google 시트에 정리한 영어 단어장을 불러와서, 카드로 넘기며
 ## 파일 구성
 
 ```
-index.html      앱 전체 (화면, CSV 불러오기, 카드·자동 재생·시험, 기기 음성)
+index.html      앱 전체 (화면, 시트·CSV 불러오기, 카드·자동 재생·시험, 기기 음성)
+privacy.html    개인정보처리방침 (Google 로그인 동의 화면에서 연결)
 st/worker.js    내장 고품질 음성 (모델 내려받기·검사·합성, Web Worker)
 favicon.svg     탭 아이콘 (favicon-32.png는 SVG를 못 쓰는 브라우저용, apple-touch-icon.png는 iPhone 홈 화면용)
 ```
