@@ -439,7 +439,7 @@ body.nog .gon{display:none}
     <div class="gon"><p class="sm">Google에 로그인하고 단어장 시트를 고르면 됩니다. 시험 결과도 그 시트에 기록됩니다. 앱은 고른 시트만 볼 수 있습니다.</p>
       <button id="gPick" type="button">Google 시트 고르기</button></div>
     <p id="srcErr" class="sm err" role="alert" hidden></p>
-    <p class="sm"><label class="lnk" for="csvFile">CSV 파일 열기</label><input id="csvFile" type="file" accept=".csv,text/csv" hidden> · 로그인하지 않아도 됩니다. 단어장과 시험 결과는 이 브라우저에만 저장되고, CSV 파일은 바뀌지 않습니다. 사이트 데이터를 지우면 함께 사라지고, 다른 기기에서는 보이지 않습니다.</p>
+    <p class="sm"><label class="lnk" for="csvFile">CSV 파일 열기</label><input id="csvFile" type="file" accept=".csv,text/csv" hidden> · 로그인 불필요. 단어장과 시험 결과는 이 브라우저에만 저장됩니다. 인터넷 사용 기록을 지우면 사이트 데이터가 함께 지워질 수 있습니다.</p>
     <p class="sm">첫 줄의 열 이름으로 칸을 찾습니다: 어휘(또는 단어), 상태, 품사, 뜻, 유의어, 반의어, 예문. Google 연결 정보도 이 브라우저에만 저장됩니다. <a href="privacy.html">개인정보처리방침</a></p>
   </section>
   <section id="cardView" class="stage" hidden><div id="deck" class="deck" aria-label="단어 카드"></div></section>
@@ -495,9 +495,9 @@ body.nog .gon{display:none}
     <div id="chgForm" class="chgf" role="group" aria-label="단어장 바꾸기" hidden>
       <div class="rowb"><button id="chgNo" class="no" type="button">취소</button><button id="gPick2" class="go gon" type="button">Google 시트 고르기</button></div>
       <p id="chgMsg" class="sm" role="status" hidden></p>
-      <p class="sm"><label class="lnk" for="csvFile">CSV 파일 열기</label> · 단어장과 시험 결과는 이 브라우저에만 저장되고, CSV 파일은 바뀌지 않습니다. 사이트 데이터를 지우면 함께 사라지고, 다른 기기에서는 보이지 않습니다.</p>
+      <p class="sm"><label class="lnk" for="csvFile">CSV 파일 열기</label> · 로그인 불필요. 단어장과 시험 결과는 이 브라우저에만 저장됩니다. 인터넷 사용 기록을 지우면 사이트 데이터가 함께 지워질 수 있습니다.</p>
     </div>
-    <p class="sm" data-src="file" hidden>단어장과 시험 결과는 이 브라우저에만 있습니다. 사이트 데이터를 지우면 함께 사라지고, 다른 기기에서는 보이지 않습니다.<span class="gon"> 오래 남기려면 바꾸기에서 Google 시트를 고르세요.</span></p>
+    <p class="sm" data-src="file" hidden>단어장과 시험 결과는 이 브라우저에만 저장됩니다. 인터넷 사용 기록을 지우면 사이트 데이터가 함께 지워질 수 있습니다.<span class="gon"> 시험 결과를 자동으로 저장하려면 바꾸기에서 Google 시트를 골라 주세요.</span></p>
     <p id="meta2" class="sm mob"></p>
   </div></details>
   <details id="helpG" class="grp"><summary>도움말</summary><div class="in">
@@ -524,11 +524,10 @@ body.nog .gon{display:none}
       <div class="r"><span>다음</span><span class="ks"><kbd>Enter</kbd></span></div>
       </div>
     </div>
-    <p class="sm">상태 이름을 누르면 그 상태의 단어를 빼거나 다시 넣습니다. 처음에는 졸업이 빠져 있습니다.</p>
-    <p class="sm" data-src="gs" hidden>시트를 고쳤으면 <svg class="ri" role="img" aria-label="새로 불러오기 버튼" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg> 버튼을 누르세요. Google 창이 잠깐 뜰 수 있습니다.</p>
-    <p class="sm" data-src="gs" hidden>시험을 끝내면 결과가 시트의 빈 회차 칸에 O, X로 기록됩니다.</p>
-    <p class="sm" data-src="file" hidden>CSV 파일을 고쳤으면 <svg class="ri" role="img" aria-label="새로 불러오기 버튼" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg> 버튼을 누르고 파일을 다시 여세요.</p>
-    <p class="sm" data-src="file" hidden>시험 결과는 CSV 파일에 기록되지 않고 이 브라우저에만 남습니다.</p>
+    <p class="sm" data-src="gs" hidden>시트를 고친 후에는 <svg class="ri" role="img" aria-label="새로 불러오기 버튼" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg> 버튼을 눌러 수동으로 새로고침해 주세요.</p>
+    <p class="sm" data-src="gs" hidden>시험이 끝나면 시트의 빈 회차에 결과를 기록합니다.</p>
+    <p class="sm" data-src="file" hidden>CSV 파일을 고친 후에는 <svg class="ri" role="img" aria-label="새로 불러오기 버튼" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg> 버튼을 누르고 파일을 다시 열어 주세요.</p>
+    <p class="sm" data-src="file" hidden>시험 결과는 CSV 파일에 기록되지 않고 이 브라우저에만 기록됩니다.</p>
     <p class="sm"><a href="privacy.html">개인정보처리방침</a> · <a href="https://github.com/saussure-transfer/vocab">소스 코드</a></p>
   </div></details>
 </aside>
