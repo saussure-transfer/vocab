@@ -67,8 +67,12 @@ svg{display:block}
   html,body{height:100%;overflow:hidden}
   .shell{display:grid;height:100vh;height:100dvh;grid-template-columns:calc(56px*var(--s)) calc(264px*var(--s)) minmax(0,1fr) calc(304px*var(--s));grid-template-rows:minmax(0,1fr);grid-template-areas:"rail lp cv rp"}
   .shell.noset{grid-template-columns:calc(56px*var(--s)) calc(264px*var(--s)) minmax(0,1fr);grid-template-areas:"rail lp cv"}
+  .shell.first{grid-template-columns:calc(56px*var(--s)) minmax(0,1fr) calc(304px*var(--s));grid-template-areas:"rail cv rp"}
+  .shell.first.noset{grid-template-columns:calc(56px*var(--s)) minmax(0,1fr);grid-template-areas:"rail cv"}
   .rail{grid-area:rail}.lp{grid-area:lp}.cv{grid-area:cv}.rp{grid-area:rp}
 }
+/* the first screen only asks for a word list: no list yet, and the settings stay closed until the button opens them */
+.first .lp,.first #refresh2,.first #listTg{display:none}
 
 /* ---------- icon rail ---------- */
 .rail{display:flex;align-items:center;gap:calc(4px*var(--s));padding:calc(8px*var(--s))}
@@ -423,7 +427,7 @@ body.nog .gon{display:none}
 
 <aside class="lp" id="lp" aria-label="단어 목록">
   <div class="ph-h" id="phh">
-    <div class="t"><h1 class="vh">Saussure Vocab</h1><p id="meta">시트에서 불러오는 중…</p></div>
+    <div class="t"><p id="meta">시트에서 불러오는 중…</p></div>
     <button id="refresh" class="ib" type="button" aria-label="단어장 새로 불러오기" title="새로 불러오기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
   </div>
   <div id="qh" class="qh" hidden><span id="qhT"></span><div id="qdots" class="qdots mob" aria-hidden="true"></div><button id="qQuit" type="button">그만두기</button></div>
@@ -432,6 +436,7 @@ body.nog .gon{display:none}
 </aside>
 
 <main class="cv" id="cv">
+  <h1 class="vh">Saussure Vocab</h1>
   <p id="note" class="note" role="status" hidden></p>
   <div id="msg" class="msg" hidden></div>
   <section id="setup" class="setup" hidden>
@@ -857,7 +862,7 @@ function renderSrc() {
   document.querySelectorAll('[data-src]').forEach(e => { e.hidden = e.dataset.src !== k; });
 }
 function showSetup(err) {
-  $('setup').hidden = false;
+  $('setup').hidden = false; $('shell').classList.add('first');
   warmG();
   const e = $('srcErr'); e.textContent = err || ''; e.hidden = !err;
 }
@@ -876,7 +881,8 @@ function chgSay(t, err) { const m = $('chgMsg'); m.textContent = t; m.className 
 function srcFail(why) { if (all.length) { if ($('set').hidden) setPanel(true); if ($('chgForm').hidden) openChg(); chgSay(why, true); } else showSetup(why); }
 function setWords(words, t) {
   stamp = t || Date.now();
-  $('setup').hidden = true; hideMsg(); closeChg();
+  $('setup').hidden = true; $('shell').classList.remove('first'); hideMsg(); closeChg();
+  if (!sig && matchMedia('(min-width: 900px)').matches) setPanel(true); // wide screens show the settings with the first words
   slots = all.slots = words.slots || 0;
   const nsig = JSON.stringify(words);
   if (nsig === sig) { updateMeta(); return; }
@@ -1869,7 +1875,6 @@ setInterval(() => { if (all.length) updateMeta(); }, 60000);
 /* ---------- start ---------- */
 document.body.classList.toggle('nog', !gOn);
 updatePlay(); fillVoices(); renderSettings();
-if (matchMedia('(min-width: 900px)').matches) setPanel(true);
 if (S.engine === 'st' && stOK) stLoad().catch(() => {});
 const saved = loadSaved();
 if (saved && Array.isArray(saved.words) && saved.words.length) {
