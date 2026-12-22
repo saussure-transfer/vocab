@@ -364,7 +364,15 @@ dl{margin:0}
 .qr p{grid-column:1/-1;margin:0;font-size:calc(13px*var(--s));color:var(--csub);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .qst{display:flex;align-items:center;gap:calc(5px*var(--s));font-size:calc(12px*var(--s));color:var(--csub)}
 .qst i{flex:none;width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--c);box-shadow:0 0 0 1px var(--cring)}
-.steps{padding-inline-start:1.4em}
+.btns{display:flex;gap:calc(6px*var(--s));flex:none}
+#srcLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.nog .gon{display:none}
+body:not(.nog) .chgf .go[type=submit]{background:var(--panel2);color:var(--ink);font-weight:500}
+body:not(.nog) .chgf .go[type=submit]:hover{background:var(--panel3)}
+#viaLink{margin-top:calc(14px*var(--s))}
+#viaLink summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#viaLink[open] summary{margin-bottom:calc(8px*var(--s))}
+body.nog #viaLink{margin-top:0}
 @media (min-width:900px){.quiz.qrun #list{padding-top:calc(8px*var(--s))}}
 @media (max-width:899px){
   :root{--qbb:46px}
@@ -416,15 +424,19 @@ dl{margin:0}
   <div id="msg" class="msg" hidden></div>
   <section id="setup" class="setup" hidden>
     <h2>내 단어장 시트 연결하기</h2>
+    <div class="gon"><p class="sm">Google에 로그인하고 단어장 시트를 고르면 됩니다. 시험 결과도 그 시트에 기록됩니다. 앱은 고른 시트만 볼 수 있습니다.</p>
+      <div class="srcf"><button id="gPick" type="button">Google 시트 고르기</button></div></div>
+    <p id="srcErr" class="sm err" role="alert" hidden></p>
+    <details id="viaLink"><summary class="sm gon">로그인하지 않고 링크로 불러오기</summary>
     <ol>
       <li>Google 시트에서 <b>파일 → 공유 → 웹에 게시</b>를 엽니다.</li>
       <li>단어가 있는 시트(예: 어휘장)와 <b>쉼표로 구분된 값(.csv)</b>을 고르고 <b>게시</b>를 누릅니다.</li>
       <li>나온 링크를 복사해 아래에 붙여 넣습니다.</li>
     </ol>
     <form id="srcForm" class="srcf"><input id="src" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv" aria-label="시트 링크"><button type="submit">불러오기</button></form>
-    <p id="srcErr" class="sm err" role="alert" hidden></p>
+    </details>
     <p class="sm">CSV 파일이 있다면 <label class="lnk" for="csvFile">파일에서 열기</label><input id="csvFile" type="file" accept=".csv,text/csv" hidden></p>
-    <p class="sm">첫 줄의 열 이름으로 칸을 찾습니다: 어휘(또는 단어), 상태, 품사, 뜻, 유의어, 반의어, 예문. 웹에 게시한 시트는 링크를 아는 누구나 볼 수 있습니다. 링크와 단어 목록은 이 브라우저에만 저장됩니다.</p>
+    <p class="sm">첫 줄의 열 이름으로 칸을 찾습니다: 어휘(또는 단어), 상태, 품사, 뜻, 유의어, 반의어, 예문. 웹에 게시한 시트는 링크를 아는 누구나 볼 수 있습니다. 연결 정보와 단어 목록은 이 브라우저에만 저장됩니다.</p>
   </section>
   <section id="cardView" class="stage" hidden><div id="deck" class="deck" aria-label="단어 카드"></div></section>
   <section id="autoView" class="stage" hidden><article id="now" class="card solo"></article></section>
@@ -474,8 +486,11 @@ dl{margin:0}
     </div>
   </div></details>
   <details class="grp"><summary>단어장</summary><div class="in">
-    <div class="prop"><span id="srcLabel" class="lab"></span><button id="chgSrc" class="btn" type="button">바꾸기</button></div>
+    <div class="prop"><span id="srcLabel" class="lab"></span><span class="btns"><button id="gOff" class="btn" type="button" hidden>연결 끊기</button><button id="chgSrc" class="btn" type="button">바꾸기</button></span></div>
+    <div id="recWait" hidden><p id="recWaitT" class="sm"></p><button id="recSend" class="btn" type="button">다시 보내기</button></div>
     <form id="chgForm" class="chgf" hidden>
+      <div class="rowb gon"><button id="gPick2" class="go" type="button">Google 시트 고르기</button></div>
+      <p class="sm gon">웹에 게시한 링크로도 불러올 수 있습니다. 링크로 불러오면 시험 결과는 시트에 기록되지 않습니다.</p>
       <input id="src2" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="새 시트 링크 붙여 넣기" aria-label="새 시트 링크">
       <div class="rowb"><button id="chgNo" class="no" type="button">취소</button><button class="go" type="submit">불러오기</button></div>
       <p id="chgMsg" class="sm" role="status" hidden></p>
@@ -483,29 +498,10 @@ dl{margin:0}
     </form>
     <p id="meta2" class="sm mob"></p>
   </div></details>
-  <details id="recG" class="grp"><summary>시험 기록</summary><div class="in">
-    <div class="prop"><span id="recL" class="lab"></span><button id="recOff" class="btn" type="button" hidden>연결 끊기</button></div>
-    <div id="recWait" hidden><p id="recWaitT" class="sm"></p><button id="recSend" class="btn" type="button">다시 보내기</button></div>
-    <div id="recNew">
-      <p class="sm">시험 결과(O/X)를 시트에 바로 기록하려면 처음 한 번 연결해야 합니다. 시트를 고칠 수 있는 계정으로 컴퓨터에서 하는 것이 편합니다.</p>
-      <ol class="sm steps">
-        <li><button id="recCopy" class="txb" type="button">코드 복사</button>를 누릅니다.</li>
-        <li>단어장 시트에서 확장 프로그램 → Apps Script를 열고, 원래 있던 코드를 지운 뒤 붙여 넣고 저장합니다.</li>
-        <li>배포 → 새 배포 → 웹 앱을 고릅니다. 실행 계정은 나, 액세스 권한은 모든 사용자로 배포합니다.</li>
-        <li>나온 웹 앱 URL을 아래에 붙여 넣습니다.</li>
-      </ol>
-      <form id="recForm" class="chgf"><input id="recUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/…/exec" aria-label="웹 앱 주소"><div class="rowb"><button class="go" type="submit">연결</button></div><p id="recMsg" class="sm" role="status" hidden></p></form>
-    </div>
-    <div id="recOn" hidden>
-      <p id="recSheet" class="sm"></p>
-      <button id="recShare" class="btn" type="button">다른 기기용 주소 복사</button>
-      <p class="sm">휴대폰에서도 기록하려면 이 주소를 휴대폰의 같은 칸에 붙여 넣으세요. 주소를 아는 사람은 시트에 O/X를 쓸 수 있으니 다른 사람에게 보내지 마세요.</p>
-    </div>
-  </div></details>
   <details class="grp"><summary>도움말</summary><div class="in">
     <p class="sm">상태 탭으로 볼 단어를 고를 수 있습니다. 처음에는 졸업을 숨깁니다. 목록에서 단어를 누르면 그 단어로 바로 가고, 키보드 ←, →로 넘기고, 스페이스는 카드에서는 뒤집기, 자동 재생에서는 재생과 멈춤입니다. Z는 카드, X는 자동 재생, C는 시험으로 바꿉니다.</p>
     <p class="sm">시험에서 스스로 채점할 때는 스페이스로 뒤집고 ←는 틀림, →는 맞음입니다. 4지선다는 1~4로 고르고 0은 모름, 엔터는 다음입니다. 백스페이스는 앞 문제, Esc는 그만두기입니다.</p>
-    <p class="sm">시트를 고친 뒤 ↻를 누르면 반영되는데, 게시된 시트는 Google 쪽에 반영되기까지 몇 분 걸릴 수 있습니다. <a href="https://github.com/saussure-transfer/vocab">소스 코드</a></p>
+    <p class="sm">시트를 고친 뒤 ↻를 누르면 반영됩니다. 링크로 불러온 시트는 Google 쪽에 반영되기까지 몇 분 걸릴 수 있습니다. <a href="https://github.com/saussure-transfer/vocab">소스 코드</a></p>
   </div></details>
 </aside>
 
@@ -808,7 +804,7 @@ function parseCSV(t) {
   return rows;
 }
 const COLS = {w: /^(어휘|단어|영단어|word|vocab)/i, st: /^(상태|status)/i, pos: /^(품사|pos\b|part of speech)/i, m: /(뜻|의미|meaning|definition)/i, syn: /^(유의어|동의어|synonym)/i, ant: /^(반의어|antonym)/i, ex: /^(예문|example)/i};
-function toWords(rows) {
+function headOf(rows) { // where the columns are: {map, start: first word row, marks: 1회, 2회, …}
   let start = 0, map = null;
   for (let r = 0; r < Math.min(5, rows.length); r++) {
     const m = {};
@@ -816,6 +812,10 @@ function toWords(rows) {
     if (m.w != null && m.m != null) { map = m; start = r + 1; break; }
   }
   const marks = []; if (map) rows[start - 1].forEach((h, i) => { if (/^\d+\s*회$/.test(String(h).trim())) marks.push(i); });
+  return {map, start, marks};
+}
+function toWords(rows) {
+  let {map, start, marks} = headOf(rows);
   if (!map) map = {w: 0, st: 1, pos: 3, m: 4, syn: 6, ant: 7, ex: 8};
   const out = [];
   for (let r = start; r < rows.length; r++) {
@@ -830,17 +830,19 @@ function toWords(rows) {
 function saveData(url, words, t) { try { localStorage.setItem(DK, JSON.stringify({url, words, slots: words.slots, t: t || Date.now()})); } catch (e) {} }
 function loadSaved() { try { return JSON.parse(localStorage.getItem(DK) || 'null'); } catch (e) { return null; } }
 function renderSrc() {
-  $('srcLabel').textContent = !srcUrl ? '연결 안 됨' : srcUrl.startsWith('file:') ? 'CSV 파일 · ' + srcUrl.slice(5) : 'Google 시트에 연결됨';
+  $('srcLabel').textContent = !srcUrl ? '연결 안 됨' : srcUrl.startsWith('file:') ? 'CSV 파일 · ' + srcUrl.slice(5) : isG() ? 'Google 시트 · ' + (GS.name || '') : '게시한 시트 링크에 연결됨';
+  $('gOff').hidden = !isG();
 }
 function showSetup(err) {
   $('setup').hidden = false;
-  if (srcUrl && !srcUrl.startsWith('file:')) $('src').value = srcUrl;
+  if (isLink()) $('src').value = srcUrl;
+  warmG();
   const e = $('srcErr'); e.textContent = err || ''; e.hidden = !err;
 }
 /* with a word list open, changing it happens in settings: messages go to that form, the cards stay */
 function openChg() {
   $('chgForm').hidden = false; $('chgSrc').hidden = true; $('chgMsg').hidden = true; $('src2').value = '';
-  $('chgForm').closest('details').open = true; $('src2').focus();
+  $('chgForm').closest('details').open = true; warmG(); $(gOn ? 'gPick2' : 'src2').focus();
 }
 function closeChg() { $('chgForm').hidden = true; $('chgSrc').hidden = false; $('chgMsg').hidden = true; }
 function chgSay(t, err) { const m = $('chgMsg'); m.textContent = t; m.className = 'sm' + (err ? ' err' : ''); m.hidden = !t; if (t) m.parentElement.scrollIntoView({block: 'nearest'}); }
@@ -1094,13 +1096,13 @@ function step(dlt) { if (!list.length) return; stClear(); idx = (idx + dlt + lis
    A: recall the meaning, flip the card, mark yourself. B: pick the meaning out of four.
    The running quiz lives in this browser, so closing the tab does not lose it. Results go to the sheet in one
    request when the quiz ends (one word takes about as long as twenty), and wait here until the sheet has them. */
-const QK = 'saussure-vocab-quiz', RK = 'saussure-vocab-rec', PK = 'saussure-vocab-pending', MK = 'saussure-vocab-marks';
+const QK = 'saussure-vocab-quiz', PK = 'saussure-vocab-pending', MK = 'saussure-vocab-marks';
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const ICON_O = '<svg class="ox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/></svg>';
 const ICON_X = '<svg class="ox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const ICON_OK = '<svg class="ox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-let Q = lsGet(QK, null), rec = lsGet(RK, {}), qTimer = 0;
+let Q = lsGet(QK, null), qTimer = 0;
 const saveQ = () => lsSet(QK, Q);
 const running = () => !!Q && Q.view !== 'done';
 const uid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => (b % 36).toString(36)).join('');
@@ -1201,19 +1203,20 @@ function finishQ() {
       marks.push({w: q.w, p: q.pos, m: q.m, a: k, b: k + q.r, id: Q.id, t: 0});
       w.k = k + q.r; w.st = q.st2 = w.st ? statusOf(w.k) : '';
     });
-    lsSet(MK, marks); lsSet(PK, lsGet(PK, []).concat({id: Q.id, gid: gidOf(), items}));
+    lsSet(MK, marks); lsSet(PK, lsGet(PK, []).concat(Object.assign({id: Q.id, items}, isG() && {gs: GS.id, gid: GS.gid})));
     sig = JSON.stringify(all); saveData(srcUrl, all, stamp);
-    Q.rec = {s: rec.url ? 'wait' : 'off'};
+    Q.rec = {s: isG() && gOn ? 'wait' : 'off'};
   }
   saveQ(); render(); qSay(Q.qs.length + '개 중 ' + Q.qs.filter(q => q.r === 'O').length + '개 맞혔습니다.');
-  if (send) flushRec();
+  if (send) flushRec(true);
 }
 
 /* the published sheet can lag minutes behind. Marks the app made are put back onto a stale copy
    (a word that still has the marks it had before the quiz); a copy that has moved on wins.
-   Sent marks are kept for 20 minutes, unsent ones until they are sent. */
-function applyMarks(words) {
-  const now = Date.now(), l = lsGet(MK, []).filter(x => !x.t || now - x.t < 12e5); if (!l.length) { lsSet(MK, null); return words; }
+   Sent marks are kept for 20 minutes, unsent ones until they are sent.
+   fresh: read straight from the sheet, so only unsent marks are missing. */
+function applyMarks(words, fresh) {
+  const now = Date.now(), l = lsGet(MK, []).filter(x => !x.t || (!fresh && now - x.t < 12e5)); if (!l.length) { lsSet(MK, null); return words; }
   const by = new Map(); words.forEach(w => { const k = w.w + '\n' + w.pos + '\n' + w.m; if (!by.has(k)) by.set(k, w); });
   const keep = l.filter(x => {
     const w = by.get(x.w + '\n' + x.p + '\n' + x.m); if (!w) return !x.t;
@@ -1225,84 +1228,206 @@ function applyMarks(words) {
   return words;
 }
 
-/* ---------- sending results to the sheet (sheet/record.gs, an Apps Script web app) ---------- */
-const gidOf = () => (String(srcUrl).match(/[?&#]gid=(\d+)/) || [])[1] || '';
-/* accepts the address from Apps Script, with ?key=… when it comes from a connected device */
-function parseRec(raw) {
-  let u; try { u = new URL(String(raw).trim()); } catch (e) { return {err: '주소를 알아보지 못했습니다. https://script.google.com으로 시작하는 웹 앱 주소를 붙여 넣어 주세요.'}; }
-  if (u.protocol !== 'https:' || u.hostname !== 'script.google.com') return {err: 'Apps Script 웹 앱 주소가 아닙니다. https://script.google.com으로 시작하는 주소를 붙여 넣어 주세요.'};
-  if (/\/dev\/?$/.test(u.pathname)) return {err: '/dev로 끝나는 주소는 테스트용입니다. 배포 → 배포 관리에 있는, /exec로 끝나는 주소를 붙여 넣어 주세요.'};
-  const m = u.pathname.match(/\/s\/([\w-]+)\/exec\/?$/); // the /u/1/ of a second signed-in account would ask for a login
-  if (!m) return {err: '/exec로 끝나는 웹 앱 주소를 붙여 넣어 주세요.'};
-  return {url: 'https://script.google.com/macros/s/' + m[1] + '/exec', key: u.searchParams.get('key') || ''};
-}
-async function callRec(url, body) {
-  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 45000);
-  try { // text/plain keeps the browser from asking first, which Apps Script cannot answer
-    const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(body), signal: ac.signal, keepalive: true});
-    return JSON.parse(await r.text());
-  } catch (e) { return {ok: false, code: 'net'}; }
-  finally { clearTimeout(t); }
-}
-const REC_WHY = {
+/* ---------- Google: sign in, pick a sheet, read it and write marks ----------
+   Only the sheet picked by the user can be seen (drive.file). Both values below are public by design:
+   Google accepts them only from this site's address. Empty values hide the sign-in. */
+const GOOGLE = {client: '', key: ''};
+const gOn = !!(GOOGLE.client && GOOGLE.key);
+const SCOPE = 'https://www.googleapis.com/auth/drive.file', TK = 'saussure-vocab-token', GK = 'saussure-vocab-google';
+let GS = lsGet(GK, {}); // the picked sheet {id, gid, name} and the account to ask for (hint)
+const isG = () => srcUrl.startsWith('gs:'), isLink = () => !!srcUrl && !/^(gs|file):/.test(srcUrl);
+const G_WHY = {
   net: '시트에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.',
-  key: '비밀번호가 맞지 않습니다. 설정 → 시험 기록에서 다시 연결해 주세요.',
-  cols: '시트에서 단어, 뜻, 1회 열을 찾지 못했습니다.'};
-const recWhy = j => REC_WHY[j.code] || '시트가 기록하지 못했습니다 (' + (j.error || '오류') + ').';
-let sending = false, retryT = 0, tries = 0;
-async function flushRec() {
-  clearTimeout(retryT);
-  if (sending || !rec.url) { renderRec(); return; }
-  sending = true; let bad = null;
+  auth: 'Google 로그인을 다시 확인해야 합니다.',
+  closed: 'Google 창이 닫혀 로그인하지 못했습니다.',
+  popup: '브라우저가 Google 로그인 창을 막았습니다. 이 사이트의 팝업을 허용해 주세요.',
+  denied: '시트를 쓰도록 허용하지 않아 연결하지 못했습니다.',
+  load: 'Google 로그인을 불러오지 못했습니다. 인터넷 연결이나 광고 차단 기능을 확인해 주세요.',
+  deny: '이 Google 계정으로는 시트를 열거나 고칠 수 없습니다. 시트를 고칠 수 있는 계정인지 확인해 주세요.',
+  off: 'Google Cloud 프로젝트에 필요한 API가 켜져 있지 않습니다.',
+  busy: 'Google이 잠시 응답하지 못했습니다. 조금 뒤에 다시 해 주세요.',
+  cols: '시트에서 단어와 뜻 열을 찾지 못했습니다. 첫 줄에 어휘(또는 단어), 뜻 같은 열 이름이 있어야 합니다.',
+  slots: '시트에서 1회, 2회 같은 기록 칸을 찾지 못했습니다.'};
+const gFail = code => Object.assign(new Error(code), {code});
+const gWhy = e => G_WHY[e && e.code] || '시트를 처리하지 못했습니다 (' + ((e && e.message) || '오류') + ').';
+
+const libs = {};
+function lib(src) {
+  return libs[src] || (libs[src] = new Promise((ok, no) => {
+    const s = el('script'); s.src = src; s.async = true; s.onload = ok;
+    s.onerror = () => { delete libs[src]; s.remove(); no(gFail('load')); };
+    document.head.appendChild(s);
+  }));
+}
+const loadGis = () => lib('https://accounts.google.com/gsi/client');
+const warmG = () => { if (gOn) loadGis().catch(() => {}); }; // ready before the click, or browsers block the window
+
+/* a token lasts about an hour. ask: may open Google's window, so only right after a click or a key */
+function gToken(ask) {
+  const t = lsGet(TK, null);
+  if (t && t.e - Date.now() > 30000) return Promise.resolve(t.t);
+  if (!ask) return Promise.reject(gFail('auth'));
+  return new Promise((ok, no) => {
+    const timer = setTimeout(() => no(gFail('closed')), 180000), bad = c => { clearTimeout(timer); no(gFail(c)); };
+    const open = () => {
+      try {
+        google.accounts.oauth2.initTokenClient({client_id: GOOGLE.client, scope: SCOPE,
+          callback: r => {
+            if (r.error || !r.access_token) return bad(r.error === 'access_denied' ? 'denied' : 'auth');
+            if (!String(r.scope || '').split(' ').includes(SCOPE)) return bad('denied');
+            clearTimeout(timer); lsSet(TK, {t: r.access_token, e: Date.now() + (+r.expires_in || 3600) * 1000}); ok(r.access_token);
+          },
+          error_callback: e => bad(e && e.type === 'popup_failed_to_open' ? 'popup' : 'closed')
+        }).requestAccessToken(GS.hint ? {prompt: '', login_hint: GS.hint} : {prompt: 'select_account'});
+      } catch (e) { bad('load'); }
+    };
+    if (window.google && google.accounts && google.accounts.oauth2) open(); else loadGis().then(open, () => bad('load'));
+  });
+}
+async function gApi(url, body) {
+  const token = await gToken(false), ac = new AbortController(), t = setTimeout(() => ac.abort(), 45000);
   try {
-    for (let b; (b = lsGet(PK, [])[0]) && rec.url;) {
-      if (Q && Q.id === b.id) { Q.rec = {s: 'wait'}; saveQ(); renderSaved(); }
-      const j = await callRec(rec.url, {key: rec.key, op: 'record', id: b.id, gid: b.gid, items: b.items});
-      if (!j.ok || !Array.isArray(j.done)) { bad = j; if (Q && Q.id === b.id) { Q.rec = {s: 'fail', why: recWhy(j)}; saveQ(); renderSaved(); } break; }
-      tries = 0;
-      const left = lsGet(PK, []).filter(x => x.id !== b.id); lsSet(PK, left.length ? left : null);
-      const now = Date.now(), miss = b.items.filter((_, i) => !(j.done[i] || {}).ok).map(x => x.w);
-      lsSet(MK, lsGet(MK, []).filter(x => x.id !== b.id || !miss.includes(x.w)).map(x => x.id === b.id ? Object.assign(x, {t: now}) : x));
-      if (Q && Q.id === b.id) {
-        Q.rec = {s: 'ok', miss};
-        Q.qs.forEach(q => { const i = b.items.findIndex(x => x.w === q.w && x.m === q.m), d = j.done[i]; if (d) q.st2 = d.ok ? d.st || q.st2 : q.st1; });
-        saveQ(); if (S.mode === 'quiz' && Q.view === 'done') renderQuiz();
-      }
+    let r, j;
+    try {
+      r = await fetch(url, {method: body ? 'POST' : 'GET', cache: 'no-store', signal: ac.signal, headers: Object.assign({Authorization: 'Bearer ' + token}, body && {'Content-Type': 'application/json'}), body: body && JSON.stringify(body)});
+      j = await r.json();
+    } catch (e) { throw gFail(r && r.status >= 500 ? 'busy' : 'net'); }
+    if (r.ok) return j;
+    if (r.status === 401) { lsSet(TK, null); throw gFail('auth'); }
+    if (r.status === 403 && /SERVICE_DISABLED|accessNotConfigured/.test(JSON.stringify(j))) throw gFail('off');
+    if (r.status === 429 || r.status >= 500 || (r.status === 403 && /rateLimit/i.test(JSON.stringify(j)))) throw gFail('busy');
+    if (r.status === 403 || r.status === 404) throw gFail('deny');
+    throw new Error((j.error && j.error.message) || 'HTTP ' + r.status);
+  } finally { clearTimeout(t); }
+}
+
+const shUrl = id => 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(id);
+const tabQ = t => "'" + t.replace(/'/g, "''") + "'";
+function colA(i) { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; }
+/* the tab with the words: the one used before, else the first with mark columns, else the first with words */
+async function gRead(id, gid) {
+  const meta = await gApi(shUrl(id) + '?fields=' + encodeURIComponent('properties.title,sheets.properties(sheetId,title,gridProperties.rowCount)'));
+  const tabs = (meta.sheets || []).map(s => s.properties).filter(p => p.gridProperties && p.gridProperties.rowCount);
+  if (!tabs.length) throw gFail('cols');
+  const top = await gApi(shUrl(id) + '/values:batchGet?' + tabs.map(p => 'ranges=' + encodeURIComponent(tabQ(p.title) + '!1:' + Math.min(5, p.gridProperties.rowCount))).join('&'));
+  tabs.forEach((p, i) => { p.h = headOf(((top.valueRanges || [])[i] || {}).values || []); });
+  const ok = tabs.filter(p => p.h.map), p = ok.find(x => String(x.sheetId) === String(gid)) || ok.find(x => x.h.marks.length) || ok[0];
+  if (!p) throw gFail('cols');
+  const v = await gApi(shUrl(id) + '/values/' + encodeURIComponent(tabQ(p.title)));
+  return {name: meta.properties.title, tab: p.title, gid: p.sheetId, h: p.h, rows: v.values || []};
+}
+async function useG(id, gid, quiet) {
+  const r = await gRead(id, gid), words = toWords(r.rows); if (!words.length) throw gFail('cols');
+  GS = Object.assign({}, GS, {id, gid: r.gid, name: r.name}); lsSet(GK, GS);
+  srcUrl = 'gs:' + id + '#gid=' + r.gid; applyMarks(words, true); saveData(srcUrl, words); renderSrc();
+  if (quiet) hideMsg();
+  setWords(words, Date.now());
+}
+const spin = on => [$('refresh'), $('refresh2')].forEach(b => b.classList.toggle('spin', on));
+async function refreshG(ask) {
+  const ready = gToken(ask); spin(true);
+  try { await ready; await useG(GS.id, GS.gid, true); flushRec(); }
+  catch (e) { if (ask || (e.code !== 'auth' && e.code !== 'net')) showWarn('새로 불러오지 못해 지난 내용을 보여 드립니다. ' + gWhy(e)); }
+  finally { spin(false); }
+}
+function pickG(token) {
+  return lib('https://apis.google.com/js/api.js').then(() => new Promise((ok, no) => gapi.load('picker', {callback: ok, onerror: () => no(gFail('load'))}))).then(() => new Promise(ok => {
+    const P = google.picker, view = new P.DocsView(P.ViewId.SPREADSHEETS).setMode(P.DocsViewMode.LIST);
+    new P.PickerBuilder().addView(view).setOAuthToken(token).setDeveloperKey(GOOGLE.key).setAppId(GOOGLE.client.split('-')[0]).setLocale('ko').setTitle('단어장 시트 고르기')
+      .setSize(Math.min(1051, innerWidth - 16), Math.min(650, innerHeight - 16))
+      .setCallback(d => { if (d.action === P.Action.PICKED) ok(d.docs[0].id); else if (d.action === P.Action.CANCEL) ok(null); }).build().setVisible(true);
+  }));
+}
+let linking = false;
+async function connectG(pick) { // from a click. pick: always show the list of sheets
+  if (linking) return;
+  const ready = gToken(true); linking = true;
+  const busy = t => { if (all.length) { if (!$('chgForm').hidden) chgSay(t); } else if (t) showMsg(t); else hideMsg(); };
+  busy('Google에 연결하고 있습니다…'); $('srcErr').hidden = true;
+  try {
+    const token = await ready; let id = null;
+    if (!GS.hint) await gApi('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)').then(j => { GS.hint = j.user.emailAddress; lsSet(GK, GS); }, () => {});
+    if (!pick) { // picked before on another device: use it as it is
+      const l = await gApi('https://www.googleapis.com/drive/v3/files?pageSize=2&fields=files(id)&q=' + encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false")).then(j => j.files || [], () => []);
+      if (l.length === 1) id = l[0].id;
     }
+    if (!id) id = await pickG(token);
+    if (!id) { busy(''); return; }
+    busy('단어장을 불러오고 있습니다…');
+    await useG(id, id === GS.id ? GS.gid : '');
+    tries = 0; flushRec(); if (S.mode === 'quiz') renderQuiz();
+  } catch (e) { hideMsg(); srcFail(gWhy(e)); }
+  finally { linking = false; }
+}
+function leaveG() { lsSet(TK, null); GS = {}; lsSet(GK, null); srcUrl = ''; saveData('', all, stamp); renderSrc(); renderRec(); if (S.mode === 'quiz') renderQuiz(); }
+
+/* ---------- sending results to the sheet ---------- */
+const norm = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+/* by spelling; the same spelling on several rows is settled by part of speech and meaning.
+   strict: the quiz was made from a link or a file, so the meaning has to match too */
+function rowFor(h, rows, it, strict) {
+  const w = norm(it.w), hit = []; for (let i = h.start; i < rows.length; i++) if (norm(rows[i][h.map.w]) === w) hit.push(i);
+  if (hit.length < 2 && !strict) return hit.length ? hit[0] : -1;
+  const same = hit.filter(i => norm(rows[i][h.map.m]) === norm(it.m) && (h.map.pos == null || norm(rows[i][h.map.pos]) === norm(it.p)));
+  return same.includes(it.row - 1) ? it.row - 1 : same.length ? same[0] : -1;
+}
+/* writes each mark into the word's first empty 1회, 2회, … cell and nothing else. The plan is saved before
+   writing: if the answer gets lost, the next try sees its own marks in the sheet and does not write twice */
+async function record(b) {
+  const id = b.gs || GS.id, r = await gRead(id, b.gs ? b.gid : GS.gid), {h, rows} = r;
+  if (!h.marks.length) throw gFail('slots');
+  const data = [], plan = [], cells = i => h.marks.map(c => norm(rows[i][c]));
+  const done = b.items.map((it, n) => {
+    const i = rowFor(h, rows, it, !b.gs); if (i < 0) return {ok: false};
+    const now = cells(i), p = (b.plan || [])[n];
+    if (p) { const was = p.a.slice(); was[p.c] = it.r; if (was.join('|') === now.join('|')) { plan[n] = p; return {ok: true, i}; } }
+    const c = now.indexOf(''); if (c < 0) return {ok: false};
+    plan[n] = {c, a: now}; rows[i][h.marks[c]] = it.r;
+    data.push({range: tabQ(r.tab) + '!' + colA(h.marks[c]) + (i + 1), values: [[it.r]]});
+    return {ok: true, i};
+  });
+  lsSet(PK, lsGet(PK, []).map(x => x.id === b.id ? Object.assign(x, {plan}) : x));
+  if (data.length) await gApi(shUrl(id) + '/values:batchUpdate', {valueInputOption: 'RAW', data});
+  if (h.map.st != null) { // the sheet's formula has the last word on the status
+    const c = colA(h.map.st), v = await gApi(shUrl(id) + '/values/' + encodeURIComponent(tabQ(r.tab) + '!' + c + ':' + c)).then(j => j.values || [], () => []);
+    done.forEach(d => { if (d.ok) d.st = norm((v[d.i] || [])[0]); });
+  }
+  return done;
+}
+let sending = false, retryT = 0, tries = 0;
+const oneTab = f => navigator.locks ? navigator.locks.request('saussure-vocab-record', f) : f();
+async function flushRec(ask) {
+  clearTimeout(retryT);
+  const can = b => b.gs || isG();
+  if (sending || !gOn || !lsGet(PK, []).some(can)) { renderRec(); return; }
+  const ready = gToken(ask); sending = true; let net = false;
+  const mark = (b, rec) => { if (Q && Q.id === b.id) { Q.rec = rec; saveQ(); renderSaved(); } };
+  try {
+    lsGet(PK, []).filter(can).forEach(b => mark(b, {s: 'wait'}));
+    let err = null; await ready.catch(e => { err = e; });
+    await oneTab(async () => {
+      for (const {id} of lsGet(PK, []).filter(can)) {
+        const b = lsGet(PK, []).find(x => x.id === id); if (!b) continue; // another tab has sent it
+        let done; try { if (err) throw err; done = await record(b); }
+        catch (e) { mark(b, {s: 'fail', why: gWhy(e)}); if (/^(net|busy)$/.test(e.code)) net = true; if (/^(net|busy|auth)$/.test(e.code)) err = e; continue; }
+        const left = lsGet(PK, []).filter(x => x.id !== id); lsSet(PK, left.length ? left : null);
+        const now = Date.now(), miss = b.items.filter((_, i) => !done[i].ok).map(x => x.w);
+        lsSet(MK, lsGet(MK, []).filter(x => x.id !== id || !miss.includes(x.w)).map(x => x.id === id ? Object.assign(x, {t: now}) : x));
+        if (Q && Q.id === id) {
+          Q.rec = {s: 'ok', miss};
+          Q.qs.forEach(q => { const d = done[b.items.findIndex(x => x.w === q.w && x.m === q.m)]; if (d) q.st2 = d.ok ? d.st || q.st2 : q.st1; });
+          saveQ(); if (S.mode === 'quiz' && Q.view === 'done') renderQuiz();
+        }
+      }
+    });
   } finally { sending = false; }
-  if (bad && bad.code === 'net' && tries < 3) retryT = setTimeout(flushRec, [5000, 20000, 60000][tries++]);
+  if (!net) tries = 0; else if (tries < 3) retryT = setTimeout(flushRec, [5000, 20000, 60000][tries++]);
   renderRec();
 }
-function renderRec(msg, err) {
-  const n = lsGet(PK, []).length, on = !!rec.url;
-  $('recL').textContent = on ? '시트에 기록하고 있습니다' : '연결 안 됨';
-  $('recOff').hidden = $('recOn').hidden = !on; $('recNew').hidden = on;
-  $('recWait').hidden = !n; $('recWaitT').textContent = '아직 시트에 보내지 못한 시험이 ' + n + '번 있습니다.'; $('recSend').hidden = !on;
-  if (msg !== undefined) { const m = $('recMsg'); m.textContent = msg; m.className = 'sm' + (err ? ' err' : ''); m.hidden = !msg; }
+function renderRec() {
+  const n = lsGet(PK, []).length; $('recWait').hidden = !n || !gOn;
+  $('recWaitT').textContent = '아직 시트에 보내지 못한 시험이 ' + n + '번 있습니다.'; $('recSend').hidden = !lsGet(PK, []).some(b => b.gs || isG());
 }
-let recCode = '';
-const loadCode = () => recCode ? Promise.resolve(recCode) : fetch('sheet/record.gs').then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => recCode = t);
-async function copyText(t, btn) {
-  const was = btn.dataset.t || (btn.dataset.t = btn.textContent); let ok = false;
-  try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
-    const x = el('textarea'); x.value = t; x.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(x); x.select();
-    try { ok = document.execCommand('copy'); } catch (y) {} x.remove();
-  }
-  btn.textContent = ok ? '복사했습니다' : '복사하지 못했습니다'; setTimeout(() => { btn.textContent = was; }, 2000);
-}
-async function connectRec(raw) {
-  const p = parseRec(raw); if (p.err) { renderRec(p.err, true); return; }
-  const key = p.key || rec.key;
-  if (!key) { renderRec('이 기기에는 비밀번호가 없습니다. 위에서 코드를 복사해 배포하거나, 이미 연결한 기기에서 "다른 기기용 주소 복사"를 눌러 그 주소를 붙여 넣어 주세요.', true); return; }
-  renderRec('시트에 연결하고 있습니다…');
-  const j = await callRec(p.url, {key, op: 'ping', gid: gidOf()});
-  if (!j.ok) { renderRec(j.code === 'net' ? '연결하지 못했습니다. 배포할 때 액세스 권한을 "모든 사용자"로 골랐는지, 인터넷이 연결되어 있는지 확인해 주세요.' : j.code === 'key' ? '비밀번호가 맞지 않습니다. 이 기기에서 복사한 코드를 붙여 넣고 새로 배포했는지 확인해 주세요.' : recWhy(j), true); return; }
-  rec = {url: p.url, key}; lsSet(RK, rec); $('recUrl').value = ''; tries = 0;
-  renderRec(''); $('recSheet').textContent = '"' + j.sheet + '" 탭에 연결했습니다.';
-  if (Q && Q.view === 'done') renderQuiz();
-  flushRec();
-}
-function openRec() { setPanel(true); $('recG').open = true; $('recG').scrollIntoView({block: 'start'}); }
 
 /* ---------- quiz screens ---------- */
 let held = false; // focus was on a quiz control reached with Tab: the redrawn bar takes it back
@@ -1361,8 +1486,8 @@ function renderSaved() {
   else if (!r) p.append('단어장에 1회, 2회 같은 기록 칸이 없어 결과를 기록하지 않았습니다.');
   else if (r.s === 'ok') p.append(r.miss && r.miss.length ? '시트에 기록했습니다. 다음 단어는 시트에서 찾지 못했거나 칸이 다 차서 빠졌습니다: ' + r.miss.join(', ') : '시트에 기록했습니다.');
   else if (r.s === 'wait') p.append('시트에 기록하고 있습니다…');
-  else if (r.s === 'off') p.append('시트에 연결하지 않아 이 기기에만 저장했습니다. ', link('연결하기', openRec));
-  else p.append((r.why || '') + ' 결과는 이 기기에 있습니다. ', link('다시 보내기', () => { tries = 0; flushRec(); }));
+  else if (r.s === 'off') p.append('시트에 연결하지 않아 이 기기에만 저장했습니다. ', gOn ? link('연결하기', () => connectG()) : '');
+  else p.append((r.why || '') + ' 결과는 이 기기에 있습니다. ', link('다시 보내기', () => { tries = 0; flushRec(true); }));
 }
 function setupView() {
   const box = el('section', 'qset'); box.appendChild(el('h2', '', '시험 보기'));
@@ -1386,7 +1511,7 @@ function setupView() {
     row('시험 볼 상태', g);
   }
   if (slots) seg('지금까지 시험 본 횟수', [[-1, '상관없음'], [0, '0번'], [1, '1번 이하'], [2, '2번 이하']], S.qmax, v => { S.qmax = v; });
-  if (slots && !rec.url) { const p = el('p', 'sm', '시트에 연결하지 않아 결과가 이 기기에만 저장됩니다. '), b = el('button', 'txb', '연결하기'); b.type = 'button'; b.addEventListener('click', openRec); p.appendChild(b); box.appendChild(p); }
+  if (slots && !isG()) { const p = el('p', 'sm', '시트에 연결하지 않아 결과가 이 기기에만 저장됩니다. '), b = el('button', 'txb', '연결하기'); b.type = 'button'; b.hidden = !gOn; warmG(); b.addEventListener('click', () => connectG()); p.appendChild(b); box.appendChild(p); }
   return box;
 }
 function renderQBar() {
@@ -1478,16 +1603,10 @@ $('quizView').addEventListener('click', e => {
   if (Q.kind === 'A') flipQ();
 });
 $('qQuit').addEventListener('click', quitQ);
-$('recG').addEventListener('toggle', () => { if ($('recG').open) loadCode().catch(() => {}); });
-$('recCopy').addEventListener('click', async () => {
-  if (!rec.key) { rec.key = uid(24); lsSet(RK, rec); }
-  try { copyText((await loadCode()).replace('__KEY__', rec.key), $('recCopy')); renderRec(''); }
-  catch (e) { renderRec('코드를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.', true); }
-});
-$('recForm').addEventListener('submit', e => { e.preventDefault(); connectRec($('recUrl').value); });
-$('recShare').addEventListener('click', () => copyText(rec.url + '?key=' + encodeURIComponent(rec.key), $('recShare')));
-$('recSend').addEventListener('click', () => { tries = 0; flushRec(); });
-$('recOff').addEventListener('click', () => { rec = {key: rec.key}; lsSet(RK, rec); $('recSheet').textContent = ''; renderRec(''); if (S.mode === 'quiz') renderQuiz(); });
+$('gPick').addEventListener('click', () => connectG());
+$('gPick2').addEventListener('click', () => connectG(true));
+$('gOff').addEventListener('click', leaveG);
+$('recSend').addEventListener('click', () => { tries = 0; flushRec(true); });
 addEventListener('online', () => { tries = 0; flushRec(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && lsGet(PK, []).length) flushRec(); });
 
@@ -1574,7 +1693,8 @@ function renderSettings() {
 function setMode(m) { pause(); S.mode = m; save(); renderSettings(); render(); }
 
 function refresh() {
-  if (srcUrl && !srcUrl.startsWith('file:')) fetchSheet(srcUrl, true);
+  if (isG() && gOn) refreshG(true);
+  else if (isLink()) fetchSheet(srcUrl, true);
   else if (all.length) { setPanel(true); openChg(); }
   else showSetup();
 }
@@ -1670,6 +1790,7 @@ addEventListener('resize', () => { if (list.length && S.mode === 'card') goCard(
 setInterval(() => { if (all.length) updateMeta(); }, 60000);
 
 /* ---------- start ---------- */
+document.body.classList.toggle('nog', !gOn); $('viaLink').open = !gOn;
 updatePlay(); fillVoices(); renderSettings();
 if (matchMedia('(min-width: 900px)').matches) setPanel(true);
 if (S.engine === 'st' && stOK) stLoad().catch(() => {});
@@ -1678,7 +1799,8 @@ const saved = loadSaved();
 if (saved && Array.isArray(saved.words) && saved.words.length) {
   srcUrl = saved.url || ''; saved.words.slots = saved.slots; renderSrc(); setWords(saved.words, saved.t);
   if (qs && qs !== srcUrl) fetchSheet(qs, true);
-  else if (srcUrl && !srcUrl.startsWith('file:')) fetchSheet(srcUrl, true);
+  else if (isG()) { warmG(); if (gOn) refreshG(false); }
+  else if (isLink()) fetchSheet(srcUrl, true);
 } else if (qs) { renderSrc(); fetchSheet(qs, false); }
 else { renderSrc(); updateMeta(); showSetup(); }
 // results still waiting for the sheet go out now; one that another tab has sent is marked as sent
