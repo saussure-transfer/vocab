@@ -1231,7 +1231,7 @@ function applyMarks(words, fresh) {
 /* ---------- Google: sign in, pick a sheet, read it and write marks ----------
    Only the sheet picked by the user can be seen (drive.file). Both values below are public by design:
    Google accepts them only from this site's address. Empty values hide the sign-in. */
-const GOOGLE = {client: '', key: ''};
+const GOOGLE = {client: '800994302988-4rkhvr5kn745p7c2qq3735ej6glclctu.apps.googleusercontent.com', key: 'AIzaSyChgjTiMyeGTrDI8BKGQwY2_St9rIjNhHY'};
 const gOn = !!(GOOGLE.client && GOOGLE.key);
 const SCOPE = 'https://www.googleapis.com/auth/drive.file', TK = 'saussure-vocab-token', GK = 'saussure-vocab-google';
 let GS = lsGet(GK, {}); // the picked sheet {id, gid, name} and the account to ask for (hint)
