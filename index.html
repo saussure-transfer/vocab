@@ -224,16 +224,11 @@ dl{margin:0}
 /* first-run: connect a sheet */
 .setup{width:min(100%,calc(520px*var(--s)));padding:calc(20px*var(--s));border-radius:var(--r);background:var(--panel)}
 .setup h2{margin:0 0 calc(10px*var(--s));font-size:calc(15px*var(--s));font-weight:600}
-.setup ol{margin:0 0 calc(14px*var(--s));padding-inline-start:1.3em;color:var(--mute)}
-.setup li{margin:calc(4px*var(--s)) 0}
-.setup b{color:var(--ink);font-weight:500}
 .srcf{display:flex;gap:calc(6px*var(--s));flex-wrap:wrap}
-.srcf input{flex:1 1 calc(240px*var(--s));height:calc(40px*var(--s));padding:0 calc(12px*var(--s));border:1px solid var(--line);border-radius:var(--r);background:var(--field);font-size:calc(14px*var(--s))}
 .srcf button{height:calc(40px*var(--s));padding:0 calc(18px*var(--s));border:0;border-radius:var(--r);background:var(--ink);color:var(--onink);font-weight:600}
 .setup .err,.chgf .err{color:var(--errink)}
 /* changing the word list from settings: link, cancel and load, a file link, a status line */
 .chgf{display:grid;gap:calc(6px*var(--s));padding:0 0 calc(9px*var(--s))}
-.chgf input{width:100%;height:calc(40px*var(--s));padding:0 calc(12px*var(--s));border:1px solid var(--line);border-radius:var(--r);background:var(--field);font-size:calc(13px*var(--s))}
 .chgf .rowb{display:flex;gap:calc(6px*var(--s))}
 .chgf .rowb button{flex:1;height:calc(40px*var(--s));border:0;border-radius:var(--r)}
 .chgf .no{background:var(--panel2);color:var(--ink);font-weight:500}
@@ -241,7 +236,6 @@ dl{margin:0}
 .chgf .go{background:var(--ink);color:var(--onink);font-weight:600}
 .chgf .sm{margin:calc(2px*var(--s)) 0 0}
 /* phones: 16px keeps iPhone from zooming in when a link field gets focus */
-@media (max-width:899px){.chgf input,.srcf input{font-size:16px}}
 .sm{margin:calc(6px*var(--s)) 0;font-size:calc(12px*var(--s));line-height:1.55;color:var(--mute)}
 .lnk{text-decoration:underline;cursor:pointer;color:var(--ink)}
 
@@ -381,18 +375,14 @@ dl{margin:0}
 .hks kbd{display:inline-flex;align-items:center;justify-content:center;min-width:calc(24px*var(--s));height:calc(22px*var(--s));padding:0 calc(7px*var(--s));border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);color:var(--ink);font-family:inherit;font-size:calc(11px*var(--s));font-weight:500;line-height:1}
 #helpT kbd{min-width:calc(20px*var(--s));height:calc(20px*var(--s));padding:0 calc(5px*var(--s));color:inherit}
 @media (pointer:coarse){.hks{display:none}}
+#helpG .sm{word-break:keep-all}
+.ri{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em}
 #box{width:min(calc(100vw - 24px),calc(400px*var(--s)));padding:calc(20px*var(--s));border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink)}
 #box::backdrop{background:#0008}
 #box h2{margin:0 0 calc(8px*var(--s));font-size:calc(15px*var(--s));font-weight:600}
 #box .chgf{padding:calc(12px*var(--s)) 0 0}
 #box .sm{overflow-wrap:anywhere}
 body.nog .gon{display:none}
-body:not(.nog) .chgf .go[type=submit]{background:var(--panel2);color:var(--ink);font-weight:500}
-body:not(.nog) .chgf .go[type=submit]:hover{background:var(--panel3)}
-#viaLink{margin-top:calc(14px*var(--s))}
-#viaLink summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-#viaLink[open] summary{margin-bottom:calc(8px*var(--s))}
-body.nog #viaLink{margin-top:0}
 @media (min-width:900px){.quiz.qrun #list{padding-top:calc(8px*var(--s))}}
 @media (max-width:899px){
   :root{--qbb:46px}
@@ -447,16 +437,8 @@ body.nog #viaLink{margin-top:0}
     <div class="gon"><p class="sm">Google에 로그인하고 단어장 시트를 고르면 됩니다. 시험 결과도 그 시트에 기록됩니다. 앱은 고른 시트만 볼 수 있습니다.</p>
       <div class="srcf"><button id="gPick" type="button">Google 시트 고르기</button></div></div>
     <p id="srcErr" class="sm err" role="alert" hidden></p>
-    <details id="viaLink"><summary class="sm gon">로그인하지 않고 링크로 불러오기</summary>
-    <ol>
-      <li>Google 시트에서 <b>파일 → 공유 → 웹에 게시</b>를 엽니다.</li>
-      <li>단어가 있는 시트(예: 어휘장)와 <b>쉼표로 구분된 값(.csv)</b>을 고르고 <b>게시</b>를 누릅니다.</li>
-      <li>나온 링크를 복사해 아래에 붙여 넣습니다.</li>
-    </ol>
-    <form id="srcForm" class="srcf"><input id="src" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv" aria-label="시트 링크"><button type="submit">불러오기</button></form>
-    </details>
-    <p class="sm">CSV 파일이 있다면 <label class="lnk" for="csvFile">파일에서 열기</label><input id="csvFile" type="file" accept=".csv,text/csv" hidden></p>
-    <p class="sm">첫 줄의 열 이름으로 칸을 찾습니다: 어휘(또는 단어), 상태, 품사, 뜻, 유의어, 반의어, 예문. 웹에 게시한 시트는 링크를 아는 누구나 볼 수 있습니다. 연결 정보와 단어 목록은 이 브라우저에만 저장됩니다. <a href="privacy.html">개인정보처리방침</a></p>
+    <p class="sm">CSV 파일이 있다면 <label class="lnk" for="csvFile">파일에서 열기</label><input id="csvFile" type="file" accept=".csv,text/csv" hidden> 그러면 시험 결과는 이 기기에만 저장됩니다.</p>
+    <p class="sm">첫 줄의 열 이름으로 칸을 찾습니다: 어휘(또는 단어), 상태, 품사, 뜻, 유의어, 반의어, 예문. 연결 정보와 단어 목록은 이 브라우저에만 저장됩니다. <a href="privacy.html">개인정보처리방침</a></p>
   </section>
   <section id="cardView" class="stage" hidden><div id="deck" class="deck" aria-label="단어 카드"></div></section>
   <section id="autoView" class="stage" hidden><article id="now" class="card solo"></article></section>
@@ -508,14 +490,11 @@ body.nog #viaLink{margin-top:0}
   <details class="grp"><summary>단어장</summary><div class="in">
     <div class="prop"><span id="srcLabel" class="lab"></span><span class="btns"><button id="gOff" class="btn" type="button" hidden>연결 끊기</button><button id="chgSrc" class="btn" type="button">바꾸기</button></span></div>
     <div id="recWait" hidden><p id="recWaitT" class="sm"></p><button id="recSend" class="btn" type="button">다시 보내기</button></div>
-    <form id="chgForm" class="chgf" hidden>
-      <div class="rowb gon"><button id="gPick2" class="go" type="button">Google 시트 고르기</button></div>
-      <p class="sm gon">웹에 게시한 링크로도 불러올 수 있습니다. 링크로 불러오면 시험 결과는 시트에 기록되지 않습니다.</p>
-      <input id="src2" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="새 시트 링크 붙여 넣기" aria-label="새 시트 링크">
-      <div class="rowb"><button id="chgNo" class="no" type="button">취소</button><button class="go" type="submit">불러오기</button></div>
+    <div id="chgForm" class="chgf" role="group" aria-label="단어장 바꾸기" hidden>
+      <div class="rowb"><button id="chgNo" class="no" type="button">취소</button><button id="gPick2" class="go gon" type="button">Google 시트 고르기</button></div>
       <p id="chgMsg" class="sm" role="status" hidden></p>
-      <p class="sm">CSV 파일이 있다면 <label class="lnk" for="csvFile">파일에서 열기</label></p>
-    </form>
+      <p class="sm">CSV 파일이 있다면 <label class="lnk" for="csvFile">파일에서 열기</label> 그러면 시험 결과는 이 기기에만 저장됩니다.</p>
+    </div>
     <p id="meta2" class="sm mob"></p>
   </div></details>
   <details id="helpG" class="grp"><summary>도움말</summary><div class="in">
@@ -542,8 +521,11 @@ body.nog #viaLink{margin-top:0}
       <div class="r"><span>다음</span><span class="ks"><kbd>Enter</kbd></span></div>
       </div>
     </div>
-    <p class="sm">상태 탭에서 볼 단어를 고릅니다. 처음에는 졸업을 숨깁니다. 목록에서 단어를 누르면 바로 그 단어로 갑니다.</p>
-    <p class="sm">시트를 고쳤으면 ↻를 누르세요. 링크로 불러온 시트는 몇 분 늦게 바뀝니다.</p>
+    <p class="sm">상태 이름을 누르면 그 상태의 단어를 빼거나 다시 넣습니다. 처음에는 졸업이 빠져 있습니다.</p>
+    <p class="sm" data-src="gs" hidden>시트를 고쳤으면 <svg class="ri" role="img" aria-label="새로 불러오기 버튼" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg> 버튼을 누르세요. Google 창이 잠깐 뜰 수 있습니다.</p>
+    <p class="sm" data-src="gs" hidden>시험을 끝내면 결과가 시트의 빈 회차 칸에 O, X로 기록됩니다.</p>
+    <p class="sm" data-src="file" hidden>CSV 파일을 고쳤으면 <svg class="ri" role="img" aria-label="새로 불러오기 버튼" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg> 버튼을 누르고 파일을 다시 여세요.</p>
+    <p class="sm" data-src="file" hidden>시험 결과는 시트에 기록되지 않고 이 기기에만 남습니다.</p>
     <p class="sm"><a href="privacy.html">개인정보처리방침</a> · <a href="https://github.com/saussure-transfer/vocab">소스 코드</a></p>
   </div></details>
 </aside>
@@ -816,26 +798,9 @@ async function say(lines, my) {
 }
 function speak(lines) { interacted = true; ensureAudio(); stClear(); const my = ++runId; if (playing) { playing = false; updatePlay(); relWake(); } if (engine() === 'device') stopAll(); say(lines, my); }
 
-/* ---------- word list from a published sheet or a CSV file ---------- */
+/* ---------- word list from a sheet or a CSV file ---------- */
 const DK = 'saussure-vocab-data';
 let srcUrl = '', stamp = 0, slots = 0; // slots: how many 1회, 2회, … columns the sheet has for quiz marks
-function toCsvUrl(raw) {
-  let u; try { u = new URL(String(raw).trim()); } catch (e) { return null; }
-  if (!/^https?:$/.test(u.protocol)) return null;
-  if (!/(^|\.)google\.com$/.test(u.hostname)) return u.href;
-  const m = u.pathname.match(/\/spreadsheets\/d\/(e\/)?([^/]+)/); if (!m) return null;
-  const gid = u.searchParams.get('gid') || (u.hash.match(/gid=(\d+)/) || [])[1];
-  if (m[1]) {
-    const p = new URL('https://docs.google.com/spreadsheets/d/e/' + m[2] + '/pub');
-    if (gid) { p.searchParams.set('gid', gid); p.searchParams.set('single', 'true'); }
-    p.searchParams.set('output', 'csv');
-    return p.href;
-  }
-  const g = new URL('https://docs.google.com/spreadsheets/d/' + m[2] + '/gviz/tq');
-  g.searchParams.set('tqx', 'out:csv');
-  if (gid) g.searchParams.set('gid', gid); else g.searchParams.set('sheet', '어휘장');
-  return g.href;
-}
 /* Excel on Korean Windows saves plain CSV in CP949, not UTF-8: read UTF-8 when the bytes are valid UTF-8, else CP949 */
 function decodeCsv(buf) {
   try { return new TextDecoder('utf-8', {fatal: true}).decode(buf); }
@@ -884,19 +849,20 @@ function toWords(rows) {
 function saveData(url, words, t) { try { localStorage.setItem(DK, JSON.stringify({url, words, slots: words.slots, t: t || Date.now()})); } catch (e) {} }
 function loadSaved() { try { return JSON.parse(localStorage.getItem(DK) || 'null'); } catch (e) { return null; } }
 function renderSrc() {
-  $('srcLabel').textContent = !srcUrl ? '연결 안 됨' : srcUrl.startsWith('file:') ? 'CSV 파일 · ' + srcUrl.slice(5) : isG() ? 'Google 시트 · ' + (GS.name || '') : '게시한 시트 링크에 연결됨';
+  $('srcLabel').textContent = !srcUrl ? '연결 안 됨' : srcUrl.startsWith('file:') ? 'CSV 파일 · ' + srcUrl.slice(5) : isG() ? 'Google 시트 · ' + (GS.name || '') : '예전 링크 (새로 불러올 수 없음)';
   $('gOff').hidden = !GS.id;
+  const k = srcUrl.split(':')[0]; // the help only explains the way in use
+  document.querySelectorAll('#helpG [data-src]').forEach(e => { e.hidden = e.dataset.src !== k; });
 }
 function showSetup(err) {
   $('setup').hidden = false;
-  if (isLink()) $('src').value = srcUrl;
   warmG();
   const e = $('srcErr'); e.textContent = err || ''; e.hidden = !err;
 }
 /* with a word list open, changing it happens in settings: messages go to that form, the cards stay */
 function openChg() {
-  $('chgForm').hidden = false; $('chgSrc').hidden = true; $('chgMsg').hidden = true; $('src2').value = '';
-  $('chgForm').closest('details').open = true; warmG(); $(gOn ? 'gPick2' : 'src2').focus();
+  $('chgForm').hidden = false; $('chgSrc').hidden = true; $('chgMsg').hidden = true;
+  $('chgForm').closest('details').open = true; warmG(); $(gOn ? 'gPick2' : 'chgNo').focus();
 }
 function closeChg() { $('chgForm').hidden = true; $('chgSrc').hidden = false; $('chgMsg').hidden = true; }
 /* a question before something is replaced or erased; closing it means no */
@@ -914,38 +880,7 @@ function setWords(words, t) {
   if (nsig === sig) { updateMeta(); return; }
   sig = nsig; all = words; render();
 }
-async function readSome(res) {
-  if (!res.body) { const b = await res.arrayBuffer(); if (b.byteLength > MAXFILE) throw new Error('big'); return b; }
-  const rd = res.body.getReader(), parts = []; let n = 0;
-  for (;;) { const {done, value} = await rd.read(); if (done) break; n += value.length; if (n > MAXFILE) { rd.cancel(); throw new Error('big'); } parts.push(value); }
-  return new Blob(parts).arrayBuffer();
-}
 const cutSay = words => { if (words.cut) showWarn('단어가 너무 많아 앞의 ' + MAXWORDS.toLocaleString() + '개만 불러왔습니다.'); };
-async function fetchSheet(url, quiet) {
-  const csv = toCsvUrl(url);
-  if (!csv) { srcFail('링크 형식을 알아보지 못했습니다. Google 시트의 "웹에 게시" 링크를 붙여 넣어 주세요.'); return false; }
-  const rs = [$('refresh'), $('refresh2')]; rs.forEach(b => b.classList.add('spin'));
-  if (!quiet) { if (all.length) chgSay('단어장을 불러오고 있습니다…'); else showMsg('단어장을 불러오고 있습니다…'); }
-  try {
-    const res = await fetch(csv, {cache: 'no-store'});
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const text = decodeCsv(await readSome(res));
-    if (/^\s*<(!doctype|html)/i.test(text)) throw new Error('html');
-    const words = toWords(parseCSV(text));
-    if (!words.length) throw new Error('empty');
-    srcUrl = url; applyMarks(words); saveData(url, words); renderSrc(); setWords(words, Date.now()); cutSay(words);
-    return true;
-  } catch (e) {
-    const m = e && e.message;
-    const why = m === 'html' ? '시트가 웹에 게시되지 않았거나 공개되어 있지 않습니다.'
-      : m === 'big' ? '단어장이 너무 큽니다. 10MB까지 불러올 수 있습니다.'
-      : m === 'empty' ? '단어를 찾지 못했습니다. 단어가 있는 시트를 골라 CSV로 게시했는지 확인해 주세요.'
-      : '불러오지 못했습니다 (' + (m || '네트워크 오류') + '). 링크와 인터넷 연결을 확인해 주세요.';
-    if (quiet && all.length) showWarn('새로 불러오지 못해 지난 내용을 보여 드립니다. ' + why);
-    else { hideMsg(); srcFail(why); }
-    return false;
-  } finally { rs.forEach(b => b.classList.remove('spin')); }
-}
 async function openFile(file) {
   try {
     if (file.size > MAXFILE) { srcFail('파일이 너무 큽니다. 10MB까지 열 수 있습니다.'); return; }
@@ -1279,7 +1214,7 @@ function finishQ() {
   if (send) flushRec(true);
 }
 
-/* the published sheet can lag minutes behind. Marks the app made are put back onto a stale copy
+/* a CSV can be older than the last quiz. Marks the app made are put back onto a stale copy
    (a word that still has the marks it had before the quiz); a copy that has moved on wins.
    Sent marks are kept for 20 minutes, unsent ones until they are sent.
    fresh: read straight from the sheet, so only unsent marks are missing. */
@@ -1303,7 +1238,7 @@ const GOOGLE = {client: '800994302988-4rkhvr5kn745p7c2qq3735ej6glclctu.apps.goog
 const gOn = !!(GOOGLE.client && GOOGLE.key);
 const SCOPE = 'https://www.googleapis.com/auth/drive.file', TK = 'saussure-vocab-token', GK = 'saussure-vocab-google';
 let GS = lsGet(GK, {}); // the picked sheet {id, gid, name} and the account to ask for (hint)
-const isG = () => srcUrl.startsWith('gs:'), isLink = () => !!srcUrl && !/^(gs|file):/.test(srcUrl);
+const isG = () => srcUrl.startsWith('gs:');
 const G_WHY = {
   net: '시트에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.',
   auth: 'Google 로그인을 다시 확인해야 합니다.',
@@ -1444,7 +1379,7 @@ async function leaveG() {
 /* ---------- sending results to the sheet ---------- */
 const norm = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 /* by spelling; the same spelling on several rows is settled by part of speech and meaning.
-   strict: the quiz was made from a link or a file, so the meaning has to match too */
+   strict: the quiz was made from a CSV file, so the meaning has to match too */
 function rowFor(h, rows, it, strict) {
   const w = norm(it.w), hit = []; for (let i = h.start; i < rows.length; i++) if (norm(rows[i][h.map.w]) === w) hit.push(i);
   if (hit.length < 2 && !strict) return hit.length ? hit[0] : -1;
@@ -1798,7 +1733,6 @@ function setMode(m) { pause(); S.mode = m; save(); renderSettings(); render(); }
 
 function refresh() {
   if (isG() && gOn) refreshG(true);
-  else if (isLink()) fetchSheet(srcUrl, true);
   else if (all.length) { setPanel(true); openChg(); }
   else showSetup();
 }
@@ -1812,11 +1746,9 @@ $('helpT').addEventListener('click', e => { const b = e.target.closest('button')
 $('helpG').addEventListener('toggle', () => { if ($('helpG').open) helpTab(S.mode); });
 $('refresh').addEventListener('click', refresh);
 $('refresh2').addEventListener('click', refresh);
-$('chgSrc').addEventListener('click', () => { if (all.length) openChg(); else { showSetup(); $('src').focus(); } });
+$('chgSrc').addEventListener('click', () => { if (all.length) openChg(); else { showSetup(); if (gOn) $('gPick').focus(); } });
 $('chgNo').addEventListener('click', () => { closeChg(); $('chgSrc').focus(); });
 $('chgForm').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeChg(); $('chgSrc').focus(); } });
-$('chgForm').addEventListener('submit', e => { e.preventDefault(); const v = $('src2').value.trim(); if (v) fetchSheet(v, false); else { chgSay('링크를 붙여 넣어 주세요.', true); $('src2').focus(); } });
-$('srcForm').addEventListener('submit', e => { e.preventDefault(); const v = $('src').value.trim(); if (v) fetchSheet(v, false); else showSetup('링크를 붙여 넣어 주세요.'); });
 $('csvFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) openFile(f); e.target.value = ''; });
 $('eD').addEventListener('click', () => { S.engine = 'device'; save(); renderEngine(); });
 $('eS').addEventListener('click', () => { S.engine = 'st'; save(); fillStVoices(); renderEngine(); stLoad().catch(() => {}); });
@@ -1896,30 +1828,19 @@ addEventListener('resize', () => { if (list.length && S.mode === 'card') goCard(
 setInterval(() => { if (all.length) updateMeta(); }, 60000);
 
 /* ---------- start ---------- */
-document.body.classList.toggle('nog', !gOn); $('viaLink').open = !gOn;
+document.body.classList.toggle('nog', !gOn);
 updatePlay(); fillVoices(); renderSettings();
 if (matchMedia('(min-width: 900px)').matches) setPanel(true);
 if (S.engine === 'st' && stOK) stLoad().catch(() => {});
-const qs = new URLSearchParams(location.search).get('sheet');
 const saved = loadSaved();
-/* a link can bring a word list along, but only a Google sheet, and only after asking when there is a list already */
-const qsOk = !!qs && /^https:\/\/docs\.google\.com\/spreadsheets\//.test(qs);
-const qsDone = () => history.replaceState(null, '', location.pathname);
-function openLast() {
-  if (isG()) { warmG(); if (gOn) refreshG(false); }
-  else if (isLink()) fetchSheet(srcUrl, true);
-}
 if (saved && Array.isArray(saved.words) && saved.words.length) {
   srcUrl = saved.url || ''; saved.words.slots = saved.slots; renderSrc(); setWords(saved.words, saved.t);
-  if (qsOk && qs !== srcUrl) {
-    askBox('링크에 든 단어장을 열까요?', '지금 단어장 대신 이 링크의 단어장이 열립니다. 모르는 사람이 보낸 링크라면 열지 마세요.' + (isG() ? ' 연결한 Google 시트는 설정 → 단어장 → 바꾸기에서 다시 고를 수 있습니다.' : ''), '지금 단어장 유지', '열기')
-      .then(yes => { qsDone(); if (yes) fetchSheet(qs, true); else openLast(); });
-  } else openLast();
-} else if (qsOk) { renderSrc(); fetchSheet(qs, false); }
+  if (isG()) { warmG(); if (gOn) refreshG(false); }
+  else if (/^https?:/.test(srcUrl)) showWarn('링크로 불러오는 기능이 없어져 지난 단어장을 보여 드립니다. 설정 → 단어장 → 바꾸기에서 ' + (gOn ? 'Google 시트를 골라' : 'CSV 파일을 열어') + ' 주세요.'); // saved by an older version
+}
 else { renderSrc(); updateMeta(); showSetup(); }
 // results still waiting for the sheet go out now; one that another tab has sent is marked as sent
 if (Q && Q.rec && Q.rec.s !== 'ok' && !lsGet(PK, []).some(b => b.id === Q.id)) { Q.rec = {s: 'ok', miss: []}; saveQ(); if (S.mode === 'quiz') renderSaved(); }
-if (qs && !qsOk) { qsDone(); showWarn('링크에 든 주소가 Google 시트가 아니라서 열지 않았습니다.'); }
 flushRec();
 }
 </script>
