@@ -13,17 +13,22 @@
 <meta property="og:type" content="website">
 <meta id="tc" name="theme-color" content="#000000">
 <script>
+/* not inside another site's page: a hidden frame could trick people into clicking */
+if (self !== top) {
+  window.stop();
+  document.documentElement.innerHTML = '<body style="margin:0;padding:24px;font:16px/1.6 sans-serif"><a href="./" target="_blank" rel="noopener">Saussure Vocab 열기</a></body>';
+}
 /* pick light or dark before the page paints: the saved choice, else the device setting */
 (function () {
   var t = '';
   try { t = JSON.parse(localStorage.getItem('saussure-vocab-v1') || '{}').theme || ''; } catch (e) {}
   var light = t === 'light' || (t !== 'dark' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
-  document.getElementById('tc').content = light ? '#d2d4d6' : '#000000';
+  var tc = document.getElementById('tc'); if (tc) tc.content = light ? '#d2d4d6' : '#000000';
 })();
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" rel="stylesheet" integrity="sha384-2nNKoOPayicGa+aRguOQuiZP+RqQ4G3jalfDeOgftkKD7zBM2gJXTwcFqCZltdv0" crossorigin="anonymous">
 <style>
 :root{color-scheme:dark;--r:8px;--s:1;--bg:#000;--panel:#101113;--panel2:#18191c;--panel3:#232428;--line:#26282d;--ink:#ececed;--mute:#8e9198;--dim:#5e6168;--paper:#f1f0ec;--pink:#141416;
   --onink:#000;--inkhi:#fff;--field:#000;--errline:#5b2622;--errink:#ffb3ab;--cardline:transparent;--bar:var(--panel);--barhov:var(--panel2);--plbg:#2c2d32;--plhov:#36373c;--swring:#ffffff24;--bp:3px;--bb:36px;--bw:36px;--bi:3px;
@@ -366,6 +371,11 @@ dl{margin:0}
 .qst i{flex:none;width:calc(9px*var(--s));height:calc(9px*var(--s));border-radius:50%;background:var(--c);box-shadow:0 0 0 1px var(--cring)}
 .btns{display:flex;gap:calc(6px*var(--s));flex:none}
 #srcLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#box{width:min(calc(100vw - 24px),calc(400px*var(--s)));padding:calc(20px*var(--s));border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink)}
+#box::backdrop{background:#0008}
+#box h2{margin:0 0 calc(8px*var(--s));font-size:calc(15px*var(--s));font-weight:600}
+#box .chgf{padding:calc(12px*var(--s)) 0 0}
+#box .sm{overflow-wrap:anywhere}
 body.nog .gon{display:none}
 body:not(.nog) .chgf .go[type=submit]{background:var(--panel2);color:var(--ink);font-weight:500}
 body:not(.nog) .chgf .go[type=submit]:hover{background:var(--panel3)}
@@ -507,6 +517,7 @@ body.nog #viaLink{margin-top:0}
 
 
 </div>
+<dialog id="box" aria-labelledby="boxH"><h2 id="boxH"></h2><p id="boxT" class="sm"></p><div class="chgf"><div class="rowb"><button id="boxNo" class="no" type="button">취소</button><button id="boxOk" class="go" type="button">확인</button></div></div></dialog>
 
 <script>
 {
@@ -571,7 +582,15 @@ function synLines(w) {
 }
 /* 예문: 문장 단위로 나눠 영어 문장은 영어로, 한국어가 든 문장은 한국어로 읽는다 */
 const KOBRK = /\([^()]*[가-힣][^()]*\)|\[[^\[\]]*[가-힣][^\[\]]*\]/g;
-const ENKO = /^([^가-힣]*[A-Za-z]{2,}[^가-힣]*\s[^가-힣]*[A-Za-z][^가-힣]*?)(?:\s+|\s*[-–—:=→]\s*)([가-힣].*)$/;
+/* "English sentence - 한국어 번역" → [English, Korean], or null. Steps instead of one pattern, which took minutes on a long line */
+function enKo(s) {
+  const k = s.search(/[가-힣]/); if (k < 1) return null;
+  const head = s.slice(0, k); let en = head.trimEnd();
+  if (/[-–—:=→]$/.test(en)) en = en.slice(0, -1).trimEnd(); else if (en === head) return null;
+  const a = en.search(/[A-Za-z]{2}/); if (a < 0) return null;
+  const rest = en.slice(a + 2), b = rest.search(/\s/);
+  return b >= 0 && /[A-Za-z]/.test(rest.slice(b + 1)) ? [en, s.slice(k)] : null;
+}
 function exLines(w) {
   if (!S.readEx || !w.ex) return [];
   const out = [];
@@ -585,8 +604,8 @@ function exLines(w) {
   };
   String(w.ex).replace(HANJA, '').split(/\s*\n\s*|(?<=[.?!])\s+|\s+[\/|]\s+/).forEach(s => {
     if (!/[가-힣]/.test(s.replace(KOBRK, ' '))) { add(s.replace(KOBRK, ' '), 'en'); return; }
-    const m = s.match(ENKO);
-    if (m) { add(m[1], 'en'); add(m[2], 'ko'); } else add(s, 'ko');
+    const m = enKo(s);
+    if (m) { add(m[0], 'en'); add(m[1], 'ko'); } else add(s, 'ko');
   });
   return out.length ? [PAUSE].concat(out) : [];
 }
@@ -804,6 +823,7 @@ function parseCSV(t) {
   return rows;
 }
 const COLS = {w: /^(어휘|단어|영단어|word|vocab)/i, st: /^(상태|status)/i, pos: /^(품사|pos\b|part of speech)/i, m: /(뜻|의미|meaning|definition)/i, syn: /^(유의어|동의어|synonym)/i, ant: /^(반의어|antonym)/i, ex: /^(예문|example)/i};
+const MAXWORDS = 10000, MAXCELL = 2000, MAXFILE = 1e7; // a list that cannot freeze the app
 function headOf(rows) { // where the columns are: {map, start: first word row, marks: 1회, 2회, …}
   let start = 0, map = null;
   for (let r = 0; r < Math.min(5, rows.length); r++) {
@@ -819,8 +839,9 @@ function toWords(rows) {
   if (!map) map = {w: 0, st: 1, pos: 3, m: 4, syn: 6, ant: 7, ex: 8};
   const out = [];
   for (let r = start; r < rows.length; r++) {
-    const row = rows[r]; const g = k => map[k] == null ? '' : String(row[map[k]] || '').trim();
+    const row = rows[r]; const g = k => map[k] == null ? '' : String(row[map[k]] || '').trim().slice(0, MAXCELL);
     const w = g('w'); if (!w) continue;
+    if (out.length === MAXWORDS) { out.cut = true; break; }
     out.push({row: r + 1, w, st: g('st'), pos: g('pos'), m: g('m'), syn: g('syn'), ant: g('ant'), ex: g('ex'),
       k: marks.map(i => String(row[i] || '').trim().toUpperCase()).filter(Boolean).map(v => v === 'O' || v === 'X' ? v : '?').join('')}); // k: the marks so far, like "OXO"
   }
@@ -831,7 +852,7 @@ function saveData(url, words, t) { try { localStorage.setItem(DK, JSON.stringify
 function loadSaved() { try { return JSON.parse(localStorage.getItem(DK) || 'null'); } catch (e) { return null; } }
 function renderSrc() {
   $('srcLabel').textContent = !srcUrl ? '연결 안 됨' : srcUrl.startsWith('file:') ? 'CSV 파일 · ' + srcUrl.slice(5) : isG() ? 'Google 시트 · ' + (GS.name || '') : '게시한 시트 링크에 연결됨';
-  $('gOff').hidden = !isG();
+  $('gOff').hidden = !GS.id;
 }
 function showSetup(err) {
   $('setup').hidden = false;
@@ -845,6 +866,11 @@ function openChg() {
   $('chgForm').closest('details').open = true; warmG(); $(gOn ? 'gPick2' : 'src2').focus();
 }
 function closeChg() { $('chgForm').hidden = true; $('chgSrc').hidden = false; $('chgMsg').hidden = true; }
+/* a question before something is replaced or erased; closing it means no */
+function askBox(title, text, no, yes) {
+  const d = $('box'); $('boxH').textContent = title; $('boxT').textContent = text; $('boxNo').textContent = no; $('boxOk').textContent = yes;
+  return new Promise(ok => { d.returnValue = ''; d.onclose = () => ok(d.returnValue === 'yes'); $('boxNo').onclick = () => d.close(''); $('boxOk').onclick = () => d.close('yes'); d.showModal(); $('boxNo').focus(); });
+}
 function chgSay(t, err) { const m = $('chgMsg'); m.textContent = t; m.className = 'sm' + (err ? ' err' : ''); m.hidden = !t; if (t) m.parentElement.scrollIntoView({block: 'nearest'}); }
 function srcFail(why) { if (all.length) { if ($('set').hidden) setPanel(true); if ($('chgForm').hidden) openChg(); chgSay(why, true); } else showSetup(why); }
 function setWords(words, t) {
@@ -855,6 +881,13 @@ function setWords(words, t) {
   if (nsig === sig) { updateMeta(); return; }
   sig = nsig; all = words; render();
 }
+async function readSome(res) {
+  if (!res.body) { const b = await res.arrayBuffer(); if (b.byteLength > MAXFILE) throw new Error('big'); return b; }
+  const rd = res.body.getReader(), parts = []; let n = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; n += value.length; if (n > MAXFILE) { rd.cancel(); throw new Error('big'); } parts.push(value); }
+  return new Blob(parts).arrayBuffer();
+}
+const cutSay = words => { if (words.cut) showWarn('단어가 너무 많아 앞의 ' + MAXWORDS.toLocaleString() + '개만 불러왔습니다.'); };
 async function fetchSheet(url, quiet) {
   const csv = toCsvUrl(url);
   if (!csv) { srcFail('링크 형식을 알아보지 못했습니다. Google 시트의 "웹에 게시" 링크를 붙여 넣어 주세요.'); return false; }
@@ -863,15 +896,16 @@ async function fetchSheet(url, quiet) {
   try {
     const res = await fetch(csv, {cache: 'no-store'});
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const text = decodeCsv(await res.arrayBuffer());
+    const text = decodeCsv(await readSome(res));
     if (/^\s*<(!doctype|html)/i.test(text)) throw new Error('html');
     const words = toWords(parseCSV(text));
     if (!words.length) throw new Error('empty');
-    srcUrl = url; applyMarks(words); saveData(url, words); renderSrc(); setWords(words, Date.now());
+    srcUrl = url; applyMarks(words); saveData(url, words); renderSrc(); setWords(words, Date.now()); cutSay(words);
     return true;
   } catch (e) {
     const m = e && e.message;
     const why = m === 'html' ? '시트가 웹에 게시되지 않았거나 공개되어 있지 않습니다.'
+      : m === 'big' ? '단어장이 너무 큽니다. 10MB까지 불러올 수 있습니다.'
       : m === 'empty' ? '단어를 찾지 못했습니다. 단어가 있는 시트를 골라 CSV로 게시했는지 확인해 주세요.'
       : '불러오지 못했습니다 (' + (m || '네트워크 오류') + '). 링크와 인터넷 연결을 확인해 주세요.';
     if (quiet && all.length) showWarn('새로 불러오지 못해 지난 내용을 보여 드립니다. ' + why);
@@ -881,9 +915,10 @@ async function fetchSheet(url, quiet) {
 }
 async function openFile(file) {
   try {
+    if (file.size > MAXFILE) { srcFail('파일이 너무 큽니다. 10MB까지 열 수 있습니다.'); return; }
     const words = toWords(parseCSV(decodeCsv(await file.arrayBuffer())));
     if (!words.length) { srcFail('파일에서 단어를 찾지 못했습니다.'); return; }
-    srcUrl = 'file:' + file.name; applyMarks(words); saveData(srcUrl, words); renderSrc(); setWords(words, Date.now());
+    srcUrl = 'file:' + file.name; applyMarks(words); saveData(srcUrl, words); renderSrc(); setWords(words, Date.now()); cutSay(words);
   } catch (e) { srcFail('파일을 읽지 못했습니다.'); }
 }
 
@@ -897,7 +932,7 @@ function applyList() {
   idx = j >= 0 ? j : Math.min(idx, Math.max(0, list.length - 1));
 }
 function renderChips() {
-  const cnt = {}; all.forEach(w => { const s = w.st || '(없음)'; cnt[s] = (cnt[s] || 0) + 1; });
+  const cnt = Object.create(null); all.forEach(w => { const s = w.st || '(없음)'; cnt[s] = (cnt[s] || 0) + 1; });
   const keys = Object.keys(cnt).sort((a, b) => (STORD.indexOf(a) + 99) % 99 - (STORD.indexOf(b) + 99) % 99 || a.localeCompare(b));
   const box = $('chips'); box.textContent = '';
   keys.forEach(s => {
@@ -1144,7 +1179,7 @@ function choices(w) {
 function startQuiz(words, practice) {
   if (!words.length) return;
   interacted = true;
-  Q = {id: uid(12), kind: S.qkind, practice: !!practice, i: 0, view: 'q', qs: words.map(w => Object.assign({}, w, {r: '', seen: false, c: null}, S.qkind === 'B' ? choices(w) : null))};
+  Q = {id: uid(12), src: srcUrl, slots, ...(isG() && {gs: GS.id, gid: GS.gid}), kind: S.qkind, practice: !!practice, i: 0, view: 'q', qs: words.map(w => Object.assign({}, w, {r: '', seen: false, c: null}, S.qkind === 'B' ? choices(w) : null))};
   saveQ(); renderQuiz(); $('lp').classList.remove('open'); $('listTg').setAttribute('aria-expanded', 'false'); arrive();
 }
 function goQ(i) {
@@ -1192,20 +1227,20 @@ function dropQ() { clearTimeout(qTimer); Q = null; saveQ(); render(); }
 function finishQ() {
   clearTimeout(qTimer); runId++; stopAll();
   Q.qs = Q.qs.filter(q => q.r); Q.view = 'done';
-  const send = !Q.practice && slots > 0;
+  const own = !Q.src || Q.src === srcUrl, n = own ? slots : Q.slots, send = !Q.practice && n > 0; // own: the list has not been changed since
   if (send) {
     const marks = lsGet(MK, []), items = [];
     Q.qs.forEach(q => {
-      const w = all.find(x => x.w === q.w && x.pos === q.pos && x.m === q.m) || q, k = w.k || '';
+      const w = (own && all.find(x => x.w === q.w && x.pos === q.pos && x.m === q.m)) || q, k = w.k || '';
       items.push({row: w.row, w: q.w, p: q.pos, m: q.m, r: q.r});
       q.st1 = w.st;
-      if (k.length >= slots) { q.st2 = w.st; return; }
+      if (k.length >= n) { q.st2 = w.st; return; }
       marks.push({w: q.w, p: q.pos, m: q.m, a: k, b: k + q.r, id: Q.id, t: 0});
       w.k = k + q.r; w.st = q.st2 = w.st ? statusOf(w.k) : '';
     });
-    lsSet(MK, marks); lsSet(PK, lsGet(PK, []).concat(Object.assign({id: Q.id, items}, isG() && {gs: GS.id, gid: GS.gid})));
-    sig = JSON.stringify(all); saveData(srcUrl, all, stamp);
-    Q.rec = {s: isG() && gOn ? 'wait' : 'off'};
+    lsSet(MK, marks); lsSet(PK, lsGet(PK, []).concat(Object.assign({id: Q.id, items}, Q.gs && {gs: Q.gs, gid: Q.gid})));
+    if (own) { sig = JSON.stringify(all); saveData(srcUrl, all, stamp); }
+    Q.rec = {s: (Q.gs || isG()) && gOn ? 'wait' : 'off'};
   }
   saveQ(); render(); qSay(Q.qs.length + '개 중 ' + Q.qs.filter(q => q.r === 'O').length + '개 맞혔습니다.');
   if (send) flushRec(true);
@@ -1251,6 +1286,13 @@ const G_WHY = {
 const gFail = code => Object.assign(new Error(code), {code});
 const gWhy = e => G_WHY[e && e.code] || '시트를 처리하지 못했습니다 (' + ((e && e.message) || '오류') + ').';
 
+/* kept for this tab only and gone when it closes */
+const tok = {
+  get() { try { return JSON.parse(sessionStorage.getItem(TK) || 'null'); } catch (e) { return null; } },
+  set(v) { try { if (v) sessionStorage.setItem(TK, JSON.stringify(v)); else sessionStorage.removeItem(TK); } catch (e) {} }
+};
+lsSet(TK, null); // where it used to be
+
 const libs = {};
 function lib(src) {
   return libs[src] || (libs[src] = new Promise((ok, no) => {
@@ -1264,7 +1306,7 @@ const warmG = () => { if (gOn) loadGis().catch(() => {}); }; // ready before the
 
 /* a token lasts about an hour. ask: may open Google's window, so only right after a click or a key */
 function gToken(ask) {
-  const t = lsGet(TK, null);
+  const t = tok.get();
   if (t && t.e - Date.now() > 30000) return Promise.resolve(t.t);
   if (!ask) return Promise.reject(gFail('auth'));
   return new Promise((ok, no) => {
@@ -1275,7 +1317,7 @@ function gToken(ask) {
           callback: r => {
             if (r.error || !r.access_token) return bad(r.error === 'access_denied' ? 'denied' : 'auth');
             if (!String(r.scope || '').split(' ').includes(SCOPE)) return bad('denied');
-            clearTimeout(timer); lsSet(TK, {t: r.access_token, e: Date.now() + (+r.expires_in || 3600) * 1000}); ok(r.access_token);
+            clearTimeout(timer); tok.set({t: r.access_token, e: Date.now() + (+r.expires_in || 3600) * 1000}); ok(r.access_token);
           },
           error_callback: e => bad(e && e.type === 'popup_failed_to_open' ? 'popup' : 'closed')
         }).requestAccessToken(GS.hint ? {prompt: '', login_hint: GS.hint} : {prompt: 'select_account'});
@@ -1293,7 +1335,7 @@ async function gApi(url, body) {
       j = await r.json();
     } catch (e) { throw gFail(r && r.status >= 500 ? 'busy' : 'net'); }
     if (r.ok) return j;
-    if (r.status === 401) { lsSet(TK, null); throw gFail('auth'); }
+    if (r.status === 401) { tok.set(null); throw gFail('auth'); }
     if (r.status === 403 && /SERVICE_DISABLED|accessNotConfigured/.test(JSON.stringify(j))) throw gFail('off');
     if (r.status === 429 || r.status >= 500 || (r.status === 403 && /rateLimit/i.test(JSON.stringify(j)))) throw gFail('busy');
     if (r.status === 403 || r.status === 404) throw gFail('deny');
@@ -1321,7 +1363,7 @@ async function useG(id, gid, quiet) {
   GS = Object.assign({}, GS, {id, gid: r.gid, name: r.name}); lsSet(GK, GS);
   srcUrl = 'gs:' + id + '#gid=' + r.gid; applyMarks(words, true); saveData(srcUrl, words); renderSrc();
   if (quiet) hideMsg();
-  setWords(words, Date.now());
+  setWords(words, Date.now()); cutSay(words);
 }
 const spin = on => [$('refresh'), $('refresh2')].forEach(b => b.classList.toggle('spin', on));
 async function refreshG(ask) {
@@ -1359,7 +1401,12 @@ async function connectG(pick) { // from a click. pick: always show the list of s
   } catch (e) { hideMsg(); srcFail(gWhy(e)); }
   finally { linking = false; }
 }
-function leaveG() { lsSet(TK, null); GS = {}; lsSet(GK, null); srcUrl = ''; saveData('', all, stamp); renderSrc(); renderRec(); if (S.mode === 'quiz') renderQuiz(); }
+async function leaveG() {
+  const n = lsGet(PK, []).length;
+  if (!await askBox('연결을 끊을까요?', '이 브라우저에서 Google 계정 정보, 단어장, 시험 결과를 지웁니다. 시트에 기록한 내용은 그대로 있습니다.' + (n ? ' 아직 시트에 보내지 못한 시험 ' + n + '번도 지워집니다.' : ''), '취소', '끊고 지우기')) return;
+  pause(); tok.set(null); [GK, DK, QK, PK, MK].forEach(k => lsSet(k, null)); S.key = ''; save();
+  location.replace(location.pathname);
+}
 
 /* ---------- sending results to the sheet ---------- */
 const norm = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
@@ -1373,25 +1420,43 @@ function rowFor(h, rows, it, strict) {
 }
 /* writes each mark into the word's first empty 1회, 2회, … cell and nothing else. The plan is saved before
    writing: if the answer gets lost, the next try sees its own marks in the sheet and does not write twice */
-async function record(b) {
+async function record(b, again) {
   const id = b.gs || GS.id, r = await gRead(id, b.gs ? b.gid : GS.gid), {h, rows} = r;
   if (!h.marks.length) throw gFail('slots');
-  const data = [], plan = [], cells = i => h.marks.map(c => norm(rows[i][c]));
+  const cells = row => h.marks.map(c => norm((row || [])[c])), before = rows.map(cells), at = (i, c) => tabQ(r.tab) + '!' + colA(h.marks[c]) + (i + 1);
+  const data = [], plan = [];
   const done = b.items.map((it, n) => {
     const i = rowFor(h, rows, it, !b.gs); if (i < 0) return {ok: false};
-    const now = cells(i), p = (b.plan || [])[n];
+    const now = cells(rows[i]), p = (b.plan || [])[n];
     if (p) { const was = p.a.slice(); was[p.c] = it.r; if (was.join('|') === now.join('|')) { plan[n] = p; return {ok: true, i}; } }
     const c = now.indexOf(''); if (c < 0) return {ok: false};
     plan[n] = {c, a: now}; rows[i][h.marks[c]] = it.r;
-    data.push({range: tabQ(r.tab) + '!' + colA(h.marks[c]) + (i + 1), values: [[it.r]]});
-    return {ok: true, i};
+    data.push({range: at(i, c), values: [[it.r]]});
+    return {ok: true, i, c};
   });
-  lsSet(PK, lsGet(PK, []).map(x => x.id === b.id ? Object.assign(x, {plan}) : x));
+  const keep = () => lsSet(PK, lsGet(PK, []).map(x => x.id === b.id ? Object.assign(x, {plan}) : x));
+  keep();
   if (data.length) await gApi(shUrl(id) + '/values:batchUpdate', {valueInputOption: 'RAW', data});
-  if (h.map.st != null) { // the sheet's formula has the last word on the status
-    const c = colA(h.map.st), v = await gApi(shUrl(id) + '/values/' + encodeURIComponent(tabQ(r.tab) + '!' + c + ':' + c)).then(j => j.values || [], () => []);
-    done.forEach(d => { if (d.ok) d.st = norm((v[d.i] || [])[0]); });
+  const now = await gApi(shUrl(id) + '/values/' + encodeURIComponent(tabQ(r.tab))).then(j => j.values || [], () => null);
+  if (!now) return done;
+  /* someone sorted or inserted rows between reading and writing: a mark sits on another word.
+     Put that cell back as it was and write the mark again where it belongs */
+  const undo = []; let moved = false;
+  const same = (x, y) => [h.map.w, h.map.m, h.map.pos].every(c => c == null || norm((x || [])[c]) === norm((y || [])[c]));
+  done.forEach((d, n) => {
+    if (d.c == null) return;
+    const it = b.items[n], j = rowFor(h, now, {w: it.w, m: it.m, p: it.p, row: d.i + 1}, !b.gs);
+    if (j < 0 || cells(now[j])[d.c] === it.r) { if (j >= 0) d.i = j; return; }
+    d.ok = false;
+    const from = rows.map((x, k) => same(x, now[d.i]) ? k : -1).filter(k => k >= 0); if (from.length !== 1) return;
+    const old = before[from[0]][d.c]; if (cells(now[d.i])[d.c] !== it.r || old === it.r) return;
+    undo.push({range: at(d.i, d.c), values: [[old]]}); delete plan[n]; moved = true;
+  });
+  if (moved) {
+    await gApi(shUrl(id) + '/values:batchUpdate', {valueInputOption: 'RAW', data: undo}); keep();
+    if (!again) return record(Object.assign({}, b, {plan}), true);
   }
+  if (h.map.st != null) done.forEach(d => { if (d.ok) d.st = norm((now[d.i] || [])[h.map.st]); }); // the sheet's formula has the last word on the status
   return done;
 }
 let sending = false, retryT = 0, tries = 0;
@@ -1500,7 +1565,7 @@ function setupView() {
   };
   seg('방식', [['A', '스스로 채점'], ['B', '4지선다']], S.qkind, v => { S.qkind = v; });
   seg('문제 수', [5, 10, 20, 50].map(n => [n, String(n)]), S.qn, v => { S.qn = v; });
-  const cnt = {}; all.forEach(w => { const s = stName(w); cnt[s] = (cnt[s] || 0) + 1; });
+  const cnt = Object.create(null); all.forEach(w => { const s = stName(w); cnt[s] = (cnt[s] || 0) + 1; });
   if (Object.keys(cnt).some(s => s !== '(없음)')) {
     const g = el('div', 'tabs full'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', '시험 볼 상태');
     [...new Set(STORD.concat(Object.keys(cnt)))].forEach(s => {
@@ -1765,7 +1830,7 @@ $('play').addEventListener('click', () => { if (playing) { pause(); return; } if
 addEventListener('pointerdown', () => { tabNav = false; }, true);
 addEventListener('keydown', e => { if (e.key === 'Tab') tabNav = true; }, true);
 document.addEventListener('keydown', e => {
-  if (e.target.closest('input,select,textarea')) return;
+  if ($('box').open || e.target.closest('input,select,textarea')) return;
   // Z card, X auto play, C quiz; by key position, so it works with the Korean keyboard too
   const m = {KeyZ: 'card', KeyX: 'auto', KeyC: 'quiz'}[e.code];
   if (m && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -1796,15 +1861,24 @@ if (matchMedia('(min-width: 900px)').matches) setPanel(true);
 if (S.engine === 'st' && stOK) stLoad().catch(() => {});
 const qs = new URLSearchParams(location.search).get('sheet');
 const saved = loadSaved();
+/* a link can bring a word list along, but only a Google sheet, and only after asking when there is a list already */
+const qsOk = !!qs && /^https:\/\/docs\.google\.com\/spreadsheets\//.test(qs);
+const qsDone = () => history.replaceState(null, '', location.pathname);
+function openLast() {
+  if (isG()) { warmG(); if (gOn) refreshG(false); }
+  else if (isLink()) fetchSheet(srcUrl, true);
+}
 if (saved && Array.isArray(saved.words) && saved.words.length) {
   srcUrl = saved.url || ''; saved.words.slots = saved.slots; renderSrc(); setWords(saved.words, saved.t);
-  if (qs && qs !== srcUrl) fetchSheet(qs, true);
-  else if (isG()) { warmG(); if (gOn) refreshG(false); }
-  else if (isLink()) fetchSheet(srcUrl, true);
-} else if (qs) { renderSrc(); fetchSheet(qs, false); }
+  if (qsOk && qs !== srcUrl) {
+    askBox('링크에 든 단어장을 열까요?', '지금 단어장 대신 이 링크의 단어장이 열립니다. 모르는 사람이 보낸 링크라면 열지 마세요.' + (isG() ? ' 연결한 Google 시트는 설정 → 단어장 → 바꾸기에서 다시 고를 수 있습니다.' : ''), '지금 단어장 유지', '열기')
+      .then(yes => { qsDone(); if (yes) fetchSheet(qs, true); else openLast(); });
+  } else openLast();
+} else if (qsOk) { renderSrc(); fetchSheet(qs, false); }
 else { renderSrc(); updateMeta(); showSetup(); }
 // results still waiting for the sheet go out now; one that another tab has sent is marked as sent
 if (Q && Q.rec && Q.rec.s !== 'ok' && !lsGet(PK, []).some(b => b.id === Q.id)) { Q.rec = {s: 'ok', miss: []}; saveQ(); if (S.mode === 'quiz') renderSaved(); }
+if (qs && !qsOk) { qsDone(); showWarn('링크에 든 주소가 Google 시트가 아니라서 열지 않았습니다.'); }
 flushRec();
 }
 </script>

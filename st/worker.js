@@ -1,7 +1,6 @@
 // 단어 듣기: 내장 고품질 음성
 // Supertonic 3 (Supertone Inc.) runs in this browser with ONNX Runtime Web. No text is sent anywhere.
 // Model: int8 build published on npm (@3sln/donki-lle-voice-multi*, served by jsDelivr), checked against SHA-256.
-// Fallback: the official files on Hugging Face (Supertone/supertonic-3), about 400 MB.
 
 const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
 const NPM = 'https://cdn.jsdelivr.net/npm/';
@@ -15,17 +14,24 @@ const FILES = {
   'unicode_indexer.bin': {size: 262144, sha256: '8402ca48e5189a8950138580b0fff64db6f072f24ac07cd54ba8b2fbb9883b30', parts: 'c002'},
   'voice.bin': {size: 517168, sha256: '67d5209b0ee8ce6c74105ffbe12fe6a7628aea3b4ba2fcb308a4a67938a93ce8', parts: 'c003'}
 };
-const HF = 'https://huggingface.co/Supertone/supertonic-3/resolve/main/';
-const HF_FILES = [['onnx/duration_predictor.onnx', 3.7e6], ['onnx/text_encoder.onnx', 36.4e6], ['onnx/vector_estimator.onnx', 257e6], ['onnx/vocoder.onnx', 101e6], ['onnx/tts.json', 8.3e3], ['onnx/unicode_indexer.json', 2.78e5]];
-const HF_VOICES = ['F1', 'F2', 'F3', 'F4', 'F5', 'M1', 'M2', 'M3', 'M4', 'M5'];
 const CACHE = 'saussure-vocab-voice-v1';
 
 let ort = null;
-const ortReady = import(ORT + 'ort.wasm.bundle.min.mjs').then(m => {
-  ort = m;
-  ort.env.wasm.wasmPaths = ORT;
-  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1;
-  return m;
+const ORT_FILES = { // SHA-256, the same as in the npm package
+  'ort.wasm.bundle.min.mjs': '51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd',
+  'ort-wasm-simd-threaded.wasm': '4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d'
+};
+async function engineFile(name) {
+  const b = await get(ORT + name, () => {});
+  if (await sha256(b) !== ORT_FILES[name]) throw new Error('음성 엔진 파일 검사 실패: ' + name);
+  return b;
+}
+const ortReady = Promise.all(Object.keys(ORT_FILES).map(engineFile)).then(async ([js, wasm]) => {
+  const u = URL.createObjectURL(new Blob([js], {type: 'text/javascript'}));
+  ort = await import(u); URL.revokeObjectURL(u);
+  ort.env.wasm.wasmBinary = wasm.buffer;
+  ort.env.wasm.numThreads = 1; // more would load another, unchecked file
+  return ort;
 });
 ortReady.catch(() => {}); // a failed download is reported when load() awaits it, not as an uncaught error
 
@@ -79,7 +85,7 @@ async function loadNpm(progress) {
   for (const name of names) {
     const f = FILES[name]; const key = cacheKey('npm/' + name);
     let bytes = await cacheGet(c, key);
-    if (bytes && bytes.length === f.size) { tick(f.size); out[name] = bytes; continue; }
+    if (bytes && bytes.length === f.size && await sha256(bytes) === f.sha256) { tick(f.size); out[name] = bytes; continue; }
     const pieces = [];
     for (const p of f.parts.split(' ')) {
       const url = NPM + PKG[p[0]] + '/c/' + p.slice(1) + '.js';
@@ -105,47 +111,12 @@ async function loadNpm(progress) {
   };
 }
 
-/* ---------- source 2: official files on Hugging Face (fp32, ~400 MB) ---------- */
-async function loadHF(progress) {
-  const c = await cacheOpen();
-  const total = HF_FILES.reduce((a, f) => a + f[1], 0) + HF_VOICES.length * 2.92e5;
-  let got = 0; const tick = n => { got += n; progress(got, total); };
-  const fetchHF = async (path, approx) => {
-    const key = cacheKey('hf/' + path);
-    let b = await cacheGet(c, key);
-    if (b) { tick(approx); return b; }
-    b = await get(HF + path, tick);
-    cachePut(c, key, b);
-    return b;
-  };
-  const o = {};
-  for (const [path, approx] of HF_FILES) o[path] = await fetchHF(path, approx);
-  const dec = b => JSON.parse(new TextDecoder().decode(b));
-  const flat = a => Array.isArray(a) ? a.flat(Infinity) : a;
-  const ttl = [], dp = [];
-  for (const v of HF_VOICES) {
-    const j = dec(await fetchHF('voice_styles/' + v + '.json', 2.92e5));
-    ttl.push(Float32Array.from(flat(j.style_ttl.data))); dp.push(Float32Array.from(flat(j.style_dp.data)));
-  }
-  const join = list => { const n = list.reduce((a, b) => a + b.length, 0); const f = new Float32Array(n); let k = 0; for (const x of list) { f.set(x, k); k += x.length; } return f; };
-  return {
-    dp: o['onnx/duration_predictor.onnx'], te: o['onnx/text_encoder.onnx'], ve: o['onnx/vector_estimator.onnx'], voc: o['onnx/vocoder.onnx'],
-    cfg: dec(o['onnx/tts.json']), idx: Int32Array.from(dec(o['onnx/unicode_indexer.json'])),
-    TTL: join(ttl), DP: join(dp), n: HF_VOICES.length
-  };
-}
-
 async function load() {
   if (loading) return loading;
   loading = (async () => {
     let last = 0;
     const progress = (got, total) => { const now = Date.now(); if (now - last > 150 || got >= total) { last = now; post({type: 'progress', got, total}); } };
-    let m;
-    try { m = await loadNpm(progress); }
-    catch (e) {
-      post({type: 'stage', text: '기본 경로에서 받지 못해 공식 원본(약 400MB)에서 받습니다…', why: String(e && e.message || e)});
-      m = await loadHF(progress);
-    }
+    const m = await loadNpm(progress);
     cfg = m.cfg; idx = m.idx; TTL = m.TTL; DP = m.DP; nVoices = m.n;
     await ortReady;
     post({type: 'stage', text: '음성 모델 준비 중…'});
