@@ -185,16 +185,20 @@ h1{margin:0;font-size:calc(13px*var(--s));font-weight:600;letter-spacing:.02em}
 /* the clip would cut an outline off, so keyboard focus rings the icon instead */
 .spk:focus-visible{outline:0}
 .spk:focus-visible svg{outline:2px solid currentColor;outline-offset:calc(3px*var(--s));border-radius:var(--r)}
-.word{margin:auto 0 calc(6px*var(--s));font:600 clamp(calc(34px*var(--s)),9vw,calc(54px*var(--s)))/1.06 var(--sans);letter-spacing:-.02em;overflow-wrap:anywhere}
+/* the word is big (97px on a wide screen, 53px on a phone). One too long for a line gets smaller instead of breaking:
+   --lw is the width of its longest part in em (wordW), --cut what the folded corner takes from the first line */
+.stage{container-type:inline-size}
+.word{--big:calc(clamp(51px*var(--s),13.5vw,81px*var(--s))*var(--k,1));--cut:0px;margin:auto 0 calc(6px*var(--s));font:600 min(var(--big),16vh)/1.06 var(--sans);letter-spacing:-.025em;overflow-wrap:anywhere}
+@supports (width:1cqw){.word{font-size:min(var(--big),16vh,max(15px*var(--s),(100cqw - 36px*var(--s) - var(--cut))/var(--lw,1)))}}
 .hint{font-size:calc(12px*var(--s));color:var(--cfaint)}
 .back{display:none}
-.card.open .word{margin:calc(16px*var(--s)) 0 calc(8px*var(--s));font-size:clamp(calc(26px*var(--s)),6vw,calc(34px*var(--s)))}
+.card.open .word{--big:clamp(calc(39px*var(--s)),9vw,calc(51px*var(--s)));--cut:calc(50px*var(--s));margin:calc(16px*var(--s)) 0 calc(8px*var(--s))}
 /* the back: the word starts 50px down (18 padding + 16 top row + 16), where the corner still reaches 58px in,
-   40px past the 18px padding; a 40px float of that shape lets a long word wrap along the corner's edge
+   40px past the 18px padding; a 40px float of that shape, 8px wider for a gap, lets a long word wrap along the corner's edge
    and ends before the meaning, so the meaning keeps its full width. The back lays out as plain blocks,
    so the float only pushes text aside instead of making the word box 58px tall (a flex item would contain it) */
 .card.open{display:block}
-.card.open .word::before{content:"";float:right;width:calc(var(--tri) - 68px*var(--s));height:calc(var(--tri) - 68px*var(--s));shape-outside:polygon(0 0,100% 0,100% 100%);shape-margin:calc(10px*var(--s))}
+.card.open .word::before{content:"";float:right;width:calc(var(--tri) - 60px*var(--s));height:calc(var(--tri) - 68px*var(--s));shape-outside:polygon(calc(8px*var(--s)) 0,100% 0,100% 100%);shape-margin:calc(10px*var(--s))}
 .card.open .hint{display:none}
 .card.open .back{display:block}
 .mean{margin:0 0 calc(12px*var(--s));font-size:calc(17px*var(--s));font-weight:500;line-height:1.55;white-space:pre-line}
@@ -326,7 +330,7 @@ dl{margin:0}
 .qpos{padding:0 calc(6px*var(--s));text-align:center;white-space:pre;font:600 calc(12px*var(--s))/var(--qbb) var(--sans);font-variant-numeric:tabular-nums}
 .qpos.wide{padding:0 calc(14px*var(--s))}
 /* multiple choice: the word up high, four answers at the bottom of the card */
-.card.pick .word{margin:calc(44px*var(--s)) 0 calc(20px*var(--s))}
+.card.pick .word{--cut:calc(22px*var(--s));margin:calc(44px*var(--s)) 0 calc(20px*var(--s))}
 .card.pick .word::before{content:"";float:right;width:calc(var(--tri) - 96px*var(--s));height:calc(var(--tri) - 96px*var(--s));shape-outside:polygon(0 0,100% 0,100% 100%);shape-margin:calc(10px*var(--s))}
 .card.pick{cursor:default}
 .qos{display:grid;gap:calc(8px*var(--s));margin-top:auto}
@@ -920,6 +924,13 @@ function updateMeta() {
 }
 
 /* ---------- cards ---------- */
+/* the longest part of a word that stays on one line, in em; it can break at spaces and after hyphens */
+let ruler = null;
+function wordW(t) {
+  if (!ruler) { ruler = document.createElement('canvas').getContext('2d'); ruler.font = '600 100px ' + getComputedStyle(document.body).fontFamily; }
+  return Math.max(...(t.match(/[^\s-]+-*|-+/g) || [t]).map(x => ruler.measureText(x).width / 100 - .025 * x.length)) * 1.01;
+}
+const sizeWord = h => h.style.setProperty('--lw', wordW(h.textContent).toFixed(3));
 function makeCard(w, i, n) {
   const c = el('article', 'card'); c.dataset.i = i;
   const top = el('div', 'ctop');
@@ -930,7 +941,7 @@ function makeCard(w, i, n) {
   b.tabIndex = -1; // only the card on screen takes Tab (syncPos), or tabbing would scroll through every card
   top.appendChild(b);
   c.appendChild(top);
-  c.appendChild(el('h2', 'word', w.w));
+  const h = el('h2', 'word', w.w); sizeWord(h); c.appendChild(h);
   c.appendChild(el('div', 'hint', '탭해서 뜻 보기'));
   const back = el('div', 'back');
   back.appendChild(el('p', 'mean', w.m || '(뜻 없음)'));
@@ -1040,7 +1051,7 @@ function fitPos(n) { // room for the widest number, so the bar keeps its length 
   el.style.minWidth = Math.ceil(el.getBoundingClientRect().width) + 'px'; el.textContent = t;
 }
 let fontsDone = false;
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fontsDone = true; syncPos(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fontsDone = true; syncPos(); ruler = null; document.querySelectorAll('.word').forEach(sizeWord); fitPick(); });
 function syncPos() {
   const n = list.length;
   $('pos').textContent = n ? (idx + 1) + ' / ' + n : '0 / 0';
@@ -1472,7 +1483,11 @@ function renderQuiz() {
   held = tabNav && (v.contains(document.activeElement) || $('qbar').contains(document.activeElement));
   v.textContent = '';
   v.appendChild(!Q ? setupView() : Q.view === 'done' ? sumView() : Q.view === 'quit' ? quitView() : askView());
-  renderQBar();
+  renderQBar(); fitPick();
+}
+function fitPick() { // 4지선다: a smaller word rather than answers below the fold
+  const c = $('quizView').querySelector('.pick'); if (!c) return;
+  for (const k of [1, .9, .8, .67]) { c.style.setProperty('--k', k); if (c.scrollHeight <= c.clientHeight) return; }
 }
 function askView() {
   const q = Q.qs[Q.i], c = makeCard(q, Q.i, Q.qs.length); c.classList.add('solo'); c.querySelector('.spk').tabIndex = 0;
@@ -1823,7 +1838,7 @@ document.addEventListener('keydown', e => {
     if (c && !e.repeat && !$('cardView').hidden) { interacted = true; toggleCard(c); }
   }
 });
-addEventListener('resize', () => { if (list.length && S.mode === 'card') goCard(idx, false); });
+addEventListener('resize', () => { if (list.length && S.mode === 'card') goCard(idx, false); fitPick(); });
 setInterval(() => { if (all.length) updateMeta(); }, 60000);
 
 /* ---------- start ---------- */
