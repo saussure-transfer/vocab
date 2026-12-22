@@ -976,7 +976,7 @@ function toggleCard(c) {
   if (!open) { runId++; stopAll(); }
 }
 function render() {
-  renderChips(); applyList(); updateMeta(); renderList();
+  stopSlide(); renderChips(); applyList(); updateMeta(); renderList();
   renderQuiz();
   if (S.mode === 'quiz') { $('pill').hidden = $('cardView').hidden = $('autoView').hidden = true; if (all.length && !$('msg').classList.contains('err')) hideMsg(); return; }
   const empty = !list.length;
@@ -996,27 +996,49 @@ function renderDeck() {
   d.appendChild(f);
   requestAnimationFrame(() => goCard(idx, false));
 }
-// the card a smooth move is heading to, until the deck settles: a tap or Space during the slide acts on it
-let goal = -1;
+/* idx is the card on screen or the one sliding in: it changes at once and the slide follows, so every press counts,
+   also in the middle of a slide. The slide is our own because the browser's smooth scroll takes up to 0.7 s: the deck
+   jumps to the card, and the few cards in view are moved back by off px and glide into place.
+   A swipe is the browser's: idx follows it when the deck comes to rest (settle), or sooner if needed (here). */
+const SLIDE = 220;
+let slide = null, slideFrom = 0, settleT = 0;
 function goCard(i, smooth) {
   const d = $('deck'); if (!list.length) return;
   i = Math.max(0, Math.min(list.length - 1, i));
   const c = d.children[i]; if (!c) return;
-  goal = smooth ? i : -1;
-  if (!smooth) { quietUntil = Date.now() + 500; idx = i; updatePos(); }
-  d.scrollTo({left: c.offsetLeft, behavior: smooth ? 'smooth' : 'auto'});
+  const was = idx; idx = i; updatePos();
+  if (!smooth) { stopSlide(); quietUntil = Date.now() + 500; d.scrollLeft = c.offsetLeft; return; }
+  if (i === was) return;
+  const seen = slide ? d.children[was].offsetLeft - slide.off * (1 - slide.as[0].effect.getComputedTiming().progress) : d.scrollLeft;
+  if (slide) stopSlide(); else slideFrom = was;
+  d.style.scrollSnapType = 'none';
+  if (settleT) d.style.overflow = 'clip'; // a swipe still rolling would carry the deck back: it ends when there is nothing to scroll
+  d.scrollLeft = c.offsetLeft;
+  const end = d.scrollLeft - c.offsetLeft, off = c.offsetLeft - seen, k = Math.ceil(Math.abs(off) / c.offsetWidth);
+  const as = [...d.children].slice(Math.max(0, off > 0 ? i - k : i), (off > 0 ? i : i + k) + 1)
+    .map(x => x.animate({translate: [end + (RM.matches ? 0 : off) + 'px', end + 'px']}, {duration: SLIDE, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both'}));
+  slide = {off, as}; as[0].onfinish = land;
+}
+function stopSlide() {
+  if (!slide) return;
+  slide.as.forEach(a => a.cancel()); slide = null;
+  const d = $('deck'), c = d.children[idx]; d.style.scrollSnapType = d.style.overflow = '';
+  if (c) d.scrollLeft = c.offsetLeft;
+}
+function land() { stopSlide(); if (idx !== slideFrom) arrived(); } // the end of a slide, or the rest of it at once
+function arrived() {
+  if (S.auto && interacted && Date.now() > quietUntil) speak(wordLines(list[idx]));
+  const nx = list[idx + 1]; stPrefetch(backLines(list[idx]).concat(nx ? wordLines(nx) : []));
 }
 function updatePos() { S.key = keyOf(list[idx]); save(); syncPos(); }
-let settleT = 0;
-function settle() {
-  const d = $('deck'); const step = d.getBoundingClientRect().width + (parseFloat(getComputedStyle(d).columnGap) || 0); if (!step) return;
+function here() { // true if a swipe has brought another card
+  if (slide || !list.length || $('cardView').hidden) return false;
+  const d = $('deck'), step = d.getBoundingClientRect().width + (parseFloat(getComputedStyle(d).columnGap) || 0);
   const i = Math.max(0, Math.min(list.length - 1, Math.round(d.scrollLeft / step)));
-  goal = -1;
-  if (i === idx && Date.now() < quietUntil) return;
-  const changed = i !== idx; idx = i; updatePos();
-  if (changed && S.auto && interacted && Date.now() > quietUntil) speak(wordLines(list[idx]));
-  if (changed) { const nx = list[idx + 1]; stPrefetch(backLines(list[idx]).concat(nx ? wordLines(nx) : [])); }
+  if (i === idx) return false;
+  idx = i; updatePos(); return true;
 }
+function settle() { settleT = 0; if (here()) arrived(); }
 
 /* ---------- word list, timeline, moving around ---------- */
 let marked = null;
@@ -1066,7 +1088,7 @@ function jump(i) {
   stClear(); idx = i;
   if (playing) loop(); else fillNow(false);
 }
-function move(d) { interacted = true; if (S.mode === 'card') goCard(idx + d, true); else step(d); }
+function move(d) { interacted = true; if (S.mode === 'card') { here(); goCard(idx + d, true); } else step(d); }
 function setPanel(open) {
   $('set').hidden = !open; $('gear').setAttribute('aria-expanded', String(open));
   $('shell').classList.toggle('noset', !open);
@@ -1783,13 +1805,17 @@ $('rdEx').addEventListener('change', e => { S.readEx = e.target.checked; save();
 $('gap1').addEventListener('input', e => { S.gap1 = +e.target.value; save(); $('gap1V').textContent = sec(S.gap1); });
 $('gap2').addEventListener('input', e => { S.gap2 = +e.target.value; save(); $('gap2V').textContent = sec(S.gap2); });
 
-$('deck').addEventListener('scroll', () => { clearTimeout(settleT); settleT = setTimeout(settle, 140); }, {passive: true});
+$('deck').addEventListener('scroll', () => { if (slide) return; clearTimeout(settleT); settleT = setTimeout(settle, 140); }, {passive: true});
+// a tap in the middle of a slide is for the card that is coming: finish the slide, then look what is under the finger
+let caught = false;
+$('deck').addEventListener('pointerdown', () => { caught = !!slide; if (slide) land(); });
 $('deck').addEventListener('click', e => {
-  interacted = true;
-  const c = e.target.closest('.card'); if (!c) return;
+  interacted = true; here();
+  const t = (caught && e.detail && document.elementFromPoint(e.clientX, e.clientY)) || e.target;
+  const c = t.closest('#deck .card'); if (!c) return;
   const i = +c.dataset.i;
-  if (e.target.closest('.spk')) { const w = list[i]; speak(c.classList.contains('open') ? wordLines(w).concat(backLines(w)) : wordLines(w)); return; }
-  if (i !== idx && i !== goal) { goCard(i, true); return; }
+  if (t.closest('.spk')) { const w = list[i]; speak(c.classList.contains('open') ? wordLines(w).concat(backLines(w)) : wordLines(w)); return; }
+  if (i !== idx) { goCard(i, true); return; }
   toggleCard(c);
 });
 $('prev').addEventListener('click', () => move(-1));
@@ -1825,15 +1851,15 @@ document.addEventListener('keydown', e => {
   }
   if (S.mode === 'quiz') { if (quizKey(e)) e.preventDefault(); return; }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-    const d = e.key === 'ArrowRight' ? 1 : -1; interacted = true;
-    move(d);
+    // a held key goes on card by card, not at the keyboard's repeat rate
+    if (!(e.repeat && slide)) move(e.key === 'ArrowRight' ? 1 : -1);
     e.preventDefault();
   } else if (e.key === ' ' && S.mode === 'auto') { playing ? pause() : play(); e.preventDefault(); }
   else if (e.key === ' ') {
     // card mode: Space flips the card, but a control reached with Tab keeps Space for itself
     if (tabNav && e.target.closest('button,a,summary,[tabindex]')) return;
     e.preventDefault();
-    const c = $('deck').children[goal >= 0 ? goal : idx];
+    here(); const c = $('deck').children[idx];
     if (c && !e.repeat && !$('cardView').hidden) { interacted = true; toggleCard(c); }
   }
 });
