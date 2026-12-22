@@ -288,7 +288,7 @@ dl{margin:0}
 .sw input:checked+.st{background:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .sw input:checked+.st::before{transform:translateX(calc(14px*var(--s)));background:var(--onink)}
 .sw input:focus-visible+.st{outline:2px solid var(--ink);outline-offset:2px}
-.grp{border-top:1px solid var(--line);margin-top:calc(6px*var(--s))}
+.grp{border-top:1px solid var(--line);margin-top:calc(20px*var(--s))}
 .grp+.grp{margin-top:0}
 .grp>summary{display:flex;align-items:center;justify-content:space-between;height:calc(40px*var(--s));list-style:none;font-size:calc(12px*var(--s));font-weight:600;letter-spacing:.02em;cursor:pointer}
 .grp>summary::-webkit-details-marker{display:none}
@@ -517,7 +517,7 @@ body.nog .gon{display:none}
       <div class="r"><span>재생, 멈춤</span><span class="ks"><kbd>Space</kbd></span></div>
       </div>
       <div data-hp="quiz" hidden>
-      <div class="r"><span>시작, 끝내기</span><span class="ks"><kbd>Enter</kbd></span></div>
+      <div class="r"><span>시작, 끝내기, 새 시험</span><span class="ks"><kbd>Enter</kbd></span></div>
       <div class="r"><span>앞 문제</span><span class="ks"><kbd>Backspace</kbd></span></div>
       <div class="r"><span>그만두기</span><span class="ks"><kbd>Esc</kbd></span></div>
       <h4>스스로 채점</h4>
@@ -968,9 +968,9 @@ function flipCard(c, open) {
   const tf = a => 'perspective(' + P + 'px) rotateX(' + a + 'deg) scale(' + (P / (P + 1.04 * H / 2 * Math.abs(Math.sin(a * Math.PI / 180)))).toFixed(4) + ')';
   const half = (a, b) => Array.from({length: N + 1}, (_, k) => ({transform: tf(a + (b - a) * k / N)}));
   c._flip = true;
-  c.animate(half(0, 90 * d), {duration: 120, easing: 'ease-in'}).onfinish = () => {
+  c.animate(half(0, 90 * d), {duration: 80, easing: 'ease-in'}).onfinish = () => {
     c.classList.toggle('open', open);
-    c.animate(half(-90 * d, 0), {duration: 147, easing: 'ease-out'}).onfinish = () => { c._flip = false; };
+    c.animate(half(-90 * d, 0), {duration: 100, easing: 'ease-out'}).onfinish = () => { c._flip = false; };
   };
   return true;
 }
@@ -1229,8 +1229,9 @@ function quitQ() {
 function dropQ() { clearTimeout(qTimer); Q = null; saveQ(); render(); }
 
 /* the end: new statuses at once, then the marks go to the sheet */
+let doneAt = 0; // an Enter pressed twice at the end must not skip the result
 function finishQ() {
-  clearTimeout(qTimer); runId++; stopAll();
+  clearTimeout(qTimer); runId++; stopAll(); doneAt = Date.now();
   Q.qs = Q.qs.filter(q => q.r); Q.view = 'done';
   const own = !Q.src || Q.src === srcUrl, n = own ? slots : Q.slots, send = !Q.practice && n > 0; // own: the list has not been changed since
   if (send) {
@@ -1603,7 +1604,7 @@ function renderQBar() {
   if (Q.view === 'done') {
     const bad = Q.qs.filter(q => q.r === 'X');
     if (bad.length) btn('', '틀린 단어 연습', () => { const kind = S.qkind; S.qkind = Q.kind; startQuiz(mix(bad), true); S.qkind = kind; });
-    btn('pri', '새 시험', dropQ); return;
+    btn('pri', '새 시험', dropQ, 'Enter'); return;
   }
   if (Q.view === 'quit') {
     btn('', '계속 풀기', quitQ, 'Esc'); btn('', '버리기', dropQ);
@@ -1654,7 +1655,7 @@ function quizKey(e) {
   if (go && tabNav && e.target.closest('button,a,summary,[tabindex]')) return false; // a control reached with Tab keeps Enter and Space
   if (e.repeat) return go;
   if (!Q) { if (k === 'Enter') { if (quizPool().length) beginQ(); return true; } return false; }
-  if (Q.view === 'done') return false;
+  if (Q.view === 'done') { if (k === 'Enter' && Date.now() - doneAt > 500) dropQ(); return k === 'Enter'; }
   if (k === 'Escape') { quitQ(); return true; }
   if (Q.view === 'quit') return false;
   const q = Q.qs[Q.i]; interacted = true;
