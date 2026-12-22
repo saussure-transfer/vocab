@@ -221,6 +221,7 @@ dl{margin:0}
 #play:hover{background:var(--plhov)}
 #play svg{width:calc(15px*var(--s));height:calc(15px*var(--s))}
 
+#chgForm:not([hidden])+[data-src]{display:none} /* the form says the same */
 /* first-run: connect a sheet */
 .setup{width:min(100%,calc(520px*var(--s)));padding:calc(20px*var(--s));border-radius:var(--r);background:var(--panel)}
 .setup h2{margin:0 0 calc(10px*var(--s));font-size:calc(15px*var(--s));font-weight:600}
@@ -434,8 +435,8 @@ body.nog .gon{display:none}
     <div class="gon"><p class="sm">Google에 로그인하고 단어장 시트를 고르면 됩니다. 시험 결과도 그 시트에 기록됩니다. 앱은 고른 시트만 볼 수 있습니다.</p>
       <button id="gPick" type="button">Google 시트 고르기</button></div>
     <p id="srcErr" class="sm err" role="alert" hidden></p>
-    <p class="sm"><label class="lnk" for="csvFile">CSV 파일 열기</label><input id="csvFile" type="file" accept=".csv,text/csv" hidden> · 로그인하지 않아도 됩니다. 시험 결과는 이 기기에만 저장됩니다.</p>
-    <p class="sm">첫 줄의 열 이름으로 칸을 찾습니다: 어휘(또는 단어), 상태, 품사, 뜻, 유의어, 반의어, 예문. 연결 정보와 단어 목록은 이 브라우저에만 저장됩니다. <a href="privacy.html">개인정보처리방침</a></p>
+    <p class="sm"><label class="lnk" for="csvFile">CSV 파일 열기</label><input id="csvFile" type="file" accept=".csv,text/csv" hidden> · 로그인하지 않아도 됩니다. 단어장과 시험 결과는 이 브라우저에만 저장되고, CSV 파일은 바뀌지 않습니다. 사이트 데이터를 지우면 함께 사라지고, 다른 기기에서는 보이지 않습니다.</p>
+    <p class="sm">첫 줄의 열 이름으로 칸을 찾습니다: 어휘(또는 단어), 상태, 품사, 뜻, 유의어, 반의어, 예문. Google 연결 정보도 이 브라우저에만 저장됩니다. <a href="privacy.html">개인정보처리방침</a></p>
   </section>
   <section id="cardView" class="stage" hidden><div id="deck" class="deck" aria-label="단어 카드"></div></section>
   <section id="autoView" class="stage" hidden><article id="now" class="card solo"></article></section>
@@ -490,8 +491,9 @@ body.nog .gon{display:none}
     <div id="chgForm" class="chgf" role="group" aria-label="단어장 바꾸기" hidden>
       <div class="rowb"><button id="chgNo" class="no" type="button">취소</button><button id="gPick2" class="go gon" type="button">Google 시트 고르기</button></div>
       <p id="chgMsg" class="sm" role="status" hidden></p>
-      <p class="sm"><label class="lnk" for="csvFile">CSV 파일 열기</label> · 시험 결과는 이 기기에만 저장됩니다.</p>
+      <p class="sm"><label class="lnk" for="csvFile">CSV 파일 열기</label> · 단어장과 시험 결과는 이 브라우저에만 저장되고, CSV 파일은 바뀌지 않습니다. 사이트 데이터를 지우면 함께 사라지고, 다른 기기에서는 보이지 않습니다.</p>
     </div>
+    <p class="sm" data-src="file" hidden>단어장과 시험 결과는 이 브라우저에만 있습니다. 사이트 데이터를 지우면 함께 사라지고, 다른 기기에서는 보이지 않습니다.<span class="gon"> 오래 남기려면 바꾸기에서 Google 시트를 고르세요.</span></p>
     <p id="meta2" class="sm mob"></p>
   </div></details>
   <details id="helpG" class="grp"><summary>도움말</summary><div class="in">
@@ -522,7 +524,7 @@ body.nog .gon{display:none}
     <p class="sm" data-src="gs" hidden>시트를 고쳤으면 <svg class="ri" role="img" aria-label="새로 불러오기 버튼" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg> 버튼을 누르세요. Google 창이 잠깐 뜰 수 있습니다.</p>
     <p class="sm" data-src="gs" hidden>시험을 끝내면 결과가 시트의 빈 회차 칸에 O, X로 기록됩니다.</p>
     <p class="sm" data-src="file" hidden>CSV 파일을 고쳤으면 <svg class="ri" role="img" aria-label="새로 불러오기 버튼" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg> 버튼을 누르고 파일을 다시 여세요.</p>
-    <p class="sm" data-src="file" hidden>시험 결과는 시트에 기록되지 않고 이 기기에만 남습니다.</p>
+    <p class="sm" data-src="file" hidden>시험 결과는 CSV 파일에 기록되지 않고 이 브라우저에만 남습니다.</p>
     <p class="sm"><a href="privacy.html">개인정보처리방침</a> · <a href="https://github.com/saussure-transfer/vocab">소스 코드</a></p>
   </div></details>
 </aside>
@@ -848,8 +850,8 @@ function loadSaved() { try { return JSON.parse(localStorage.getItem(DK) || 'null
 function renderSrc() {
   $('srcLabel').textContent = !srcUrl ? '연결 안 됨' : srcUrl.startsWith('file:') ? 'CSV 파일 · ' + srcUrl.slice(5) : isG() ? 'Google 시트 · ' + (GS.name || '') : '예전 링크 (새로 불러올 수 없음)';
   $('gOff').hidden = !GS.id;
-  const k = srcUrl.split(':')[0]; // the help only explains the way in use
-  document.querySelectorAll('#helpG [data-src]').forEach(e => { e.hidden = e.dataset.src !== k; });
+  const k = srcUrl.split(':')[0]; // the notes only explain the way in use
+  document.querySelectorAll('[data-src]').forEach(e => { e.hidden = e.dataset.src !== k; });
 }
 function showSetup(err) {
   $('setup').hidden = false;
@@ -1516,7 +1518,7 @@ function renderSaved() {
   else if (!r) p.append('단어장에 1회, 2회 같은 기록 칸이 없어 결과를 기록하지 않았습니다.');
   else if (r.s === 'ok') p.append(r.miss && r.miss.length ? '시트에 기록했습니다. 다음 단어는 시트에서 찾지 못했거나 칸이 다 차서 빠졌습니다: ' + r.miss.join(', ') : '시트에 기록했습니다.');
   else if (r.s === 'wait') p.append('시트에 기록하고 있습니다…');
-  else if (r.s === 'off') p.append('시트에 연결하지 않아 이 기기에만 저장했습니다. ', gOn ? link('연결하기', () => connectG()) : '');
+  else if (r.s === 'off') p.append('시트에 연결하지 않아 이 브라우저에만 저장했습니다. ', gOn ? link('연결하기', () => connectG()) : '');
   else p.append((r.why || '') + ' 결과는 이 기기에 있습니다. ', link('다시 보내기', () => { tries = 0; flushRec(true); }));
 }
 function setupView() {
@@ -1541,7 +1543,7 @@ function setupView() {
     row('시험 볼 상태', g);
   }
   if (slots) seg('지금까지 시험 본 횟수', [[-1, '상관없음'], [0, '0번'], [1, '1번 이하'], [2, '2번 이하']], S.qmax, v => { S.qmax = v; });
-  if (slots && !isG()) { const p = el('p', 'sm', '시트에 연결하지 않아 결과가 이 기기에만 저장됩니다. '), b = el('button', 'txb', '연결하기'); b.type = 'button'; b.hidden = !gOn; warmG(); b.addEventListener('click', () => connectG()); p.appendChild(b); box.appendChild(p); }
+  if (slots && !isG()) { const p = el('p', 'sm', '시트에 연결하지 않아 결과가 이 브라우저에만 저장됩니다. '), b = el('button', 'txb', '연결하기'); b.type = 'button'; b.hidden = !gOn; warmG(); b.addEventListener('click', () => connectG()); p.appendChild(b); box.appendChild(p); }
   return box;
 }
 function renderQBar() {
